@@ -15,6 +15,8 @@
   .k-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 14px;min-height:62px}
   .k-tile{width:clamp(38px,9vw,56px);height:clamp(44px,10vw,64px);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,5vw,32px);font-weight:800;color:#1b1204;background:linear-gradient(160deg,#f6d77a,#d9a032);box-shadow:0 4px 0 #8a6218,0 6px 14px rgba(0,0,0,.4)}
   .k-mask{text-align:center;font-size:22px;letter-spacing:.3em;color:#9db4e6;min-height:30px;margin-bottom:12px;font-weight:700}
+  .k-catline{text-align:center;margin:0 0 8px}
+  .k-catline span{display:inline-block;padding:6px 16px;border-radius:20px;background:rgba(246,215,122,.14);border:1px solid rgba(246,215,122,.55);color:#f6d77a;font-size:15px;font-weight:800;letter-spacing:.05em}
   .k-hintnote{text-align:center;font-size:12px;color:#7d8fb5;margin-bottom:10px;min-height:16px}
   .k-form{display:flex;gap:8px}
   .k-form input{text-transform:uppercase;text-align:center;letter-spacing:.12em;font-weight:700}
@@ -49,6 +51,7 @@
         <div class="k-tiles" id="tiles"></div>
         <div class="k-mask" id="mask"></div>
         <div class="k-hintnote" id="hintNote"></div>
+        <div class="k-catline"><span id="catLine"></span></div>
         <div class="k-form">
           <input class="cn-input" id="guess" maxlength="16" placeholder="Kelimeyi yaz…" autocomplete="off" autocapitalize="characters" spellcheck="false">
           <button class="cn-btn" id="sendG">Gönder</button>
@@ -112,7 +115,7 @@ const GROUPS = new Map(); ALL.forEach(o => { const k = sortKey(o.w); if (!GROUPS
 const up = s => s.toLocaleUpperCase('tr-TR');
 
 /* ---------------- SUNUCU MANTIĞI (host tarayıcıda çalışır) ---------------- */
-const ROUND = 45000, BREAK = 4000;
+const ROUND = 45000, BREAK = 3000;
 function kelimeLogic(api) {
   const P = new Map();
   const st = { ph: 'between', round: 0, o: null, scr: '', start: 0, end: 0, nextAt: Date.now() + 1500, order: [], recent: [] };
@@ -230,7 +233,7 @@ function renderInner() {
   const key = S.round + ':' + (S.scr || '');
   if (S.ph === 'round') {
     $('playBox').hidden = false; $('between').hidden = true;
-    $('cat').textContent = 'İPUCU · ' + S.cat;
+    $('cat').textContent = 'İPUCU · ' + S.cat; $('catLine').textContent = '📂 Kategori: ' + S.cat;
     if (key !== myRoundKey) {
       myRoundKey = key; C.Sound.play('start'); lastTickSec = -1;
       $('tiles').innerHTML = S.scr.split('').map(c => '<div class="k-tile">' + C.esc(c) + '</div>').join('');
