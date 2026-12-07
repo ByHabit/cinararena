@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>İngilizce Çalış · Çınar Arena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%87%AC%F0%9F%87%A7%3C/text%3E%3C/svg%3E">
+<style>
+  .wrap{max-width:780px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .stat{flex:1;min-width:130px;background:rgba(14,20,36,.92);border:1px solid rgba(120,160,255,.22);border-radius:14px;padding:10px 14px;font-size:13px;color:#8ea0c4}
+  .stat b{display:block;font-size:22px;color:#fff}
+  .goal{height:8px;border-radius:6px;background:#0a1020;overflow:hidden;margin-top:6px;border:1px solid #1d2a4a}
+  .goal i{display:block;height:100%;background:linear-gradient(90deg,#d9a032,#f6d77a);width:0}
+  .due{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,rgba(246,215,122,.16),rgba(217,160,50,.08));border:1px solid rgba(246,215,122,.5);border-radius:16px;padding:14px 16px;margin-bottom:12px;flex-wrap:wrap}
+  .due .t{flex:1;min-width:180px}.due .t b{display:block;font-size:18px;color:#f6d77a}.due .t span{font-size:13px;color:#b9c8ee}
+  .due.none{background:rgba(14,20,36,.92);border-color:rgba(120,160,255,.22)}.due.none .t b{color:#80ed99}
+  .due .cn-btn{white-space:nowrap}
+  .mast{background:rgba(14,20,36,.92);border:1px solid rgba(120,160,255,.22);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .mbar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:#0a1020;border:1px solid #1d2a4a}
+  .mbar i{display:block;height:100%}
+  .leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#8ea0c4}
+  .leg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+  .tools .cn-btn{flex:1;min-width:150px;font-size:14px;padding:11px}
+  .units{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .unit{position:relative;background:rgba(14,20,36,.92);border:1px solid rgba(120,160,255,.22);border-radius:16px;padding:16px;cursor:pointer;transition:transform .15s,border-color .15s}
+  .unit:hover{transform:translateY(-3px);border-color:#f6d77a}
+  .unit.rec{border-color:#f6d77a;box-shadow:0 0 18px rgba(246,215,122,.15)}
+  .unit .badge{position:absolute;top:10px;right:10px;font-size:10px;font-weight:800;letter-spacing:.08em;color:#1b1204;background:#f6d77a;border-radius:8px;padding:3px 7px}
+  .unit .e{font-size:34px}.unit h3{margin:6px 0 2px;font-size:17px;color:#fff;letter-spacing:0}.unit small{color:#8ea0c4}
+  .up{height:7px;border-radius:5px;background:#1d2a4a;margin-top:10px;overflow:hidden}.up i{display:block;height:100%;background:linear-gradient(90deg,#4cc77a,#f6d77a)}
+  .week{display:flex;align-items:flex-end;gap:8px;height:90px;margin-top:6px}
+  .week div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:#8ea0c4}
+  .week i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#f6d77a,#d9a032);min-height:3px}
+  .week b{font-size:11px;color:#fff;font-weight:600}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#b9c8ee;margin-top:12px}
+  .sw{width:46px;height:26px;border-radius:14px;background:#1d2a4a;position:relative;cursor:pointer;border:0;padding:0}
+  .sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+  .sw.on{background:#4cc77a}.sw.on::after{left:23px}
+  /* ders */
+  #lesson{max-width:640px;margin:0 auto}
+  .lt{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .lt .x{background:none;border:0;color:#8ea0c4;font-size:26px;cursor:pointer;padding:0 4px}
+  .lbar{flex:1;height:14px;border-radius:10px;background:#0a1020;overflow:hidden;border:1px solid #1d2a4a}
+  .lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4cc77a,#80ed99);transition:width .3s}
+  .hearts{font-size:18px;color:#ff6b81;font-weight:700;min-width:54px;text-align:right}
+  .q{background:rgba(14,20,36,.92);border:1px solid rgba(120,160,255,.22);border-radius:18px;padding:22px 18px}
+  .q h2{margin:0 0 14px;font-size:18px;color:#c8d4f2;font-weight:600}
+  .big{font-size:30px;font-weight:800;color:#f6d77a;text-align:center;margin:10px 0 18px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  .big.s{font-size:20px;line-height:1.5}
+  .sub{text-align:center;color:#8ea0c4;font-size:14px;margin:-8px 0 16px}
+  .spk{border:1px solid #2b3a63;background:#0a1020;color:#fff;border-radius:50%;width:48px;height:48px;font-size:22px;cursor:pointer;padding:0}
+  .spk:hover{border-color:#f6d77a}.spk.rec{border-color:#ff6b81;animation:pl 1s infinite}
+  @keyframes pl{50%{box-shadow:0 0 0 8px rgba(255,107,129,.2)}}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.opts{grid-template-columns:1fr}}
+  .opt{padding:15px 12px;border-radius:14px;border:2px solid #2b3a63;background:#0f1830;color:#fff;font-size:17px;cursor:pointer;font-weight:600}
+  .opt:hover:not(:disabled){border-color:#f6d77a}
+  .opt.ok{border-color:#4cc77a;background:rgba(76,199,122,.18)}
+  .opt.bad{border-color:#ff6b81;background:rgba(255,107,129,.16)}
+  .opt:disabled{cursor:default}
+  .qin{width:100%;padding:14px;border-radius:12px;border:2px solid #2b3a63;background:#0a1020;color:#fff;font-size:20px;text-align:center;outline:none}
+  .qin:focus{border-color:#f6d77a}
+  .mcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mcols .opt{padding:12px 8px;font-size:16px}
+  .mcols .opt.sel{border-color:#f6d77a;background:rgba(246,215,122,.12)}
+  .mcols .opt.done{visibility:hidden}
+  .answer{min-height:58px;border-top:2px solid #2b3a63;border-bottom:2px solid #2b3a63;padding:8px 2px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+  .bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:50px}
+  .tile{padding:10px 14px;border-radius:12px;border:2px solid #2b3a63;background:#0f1830;color:#fff;font-size:17px;cursor:pointer;font-weight:600;box-shadow:0 3px 0 #1d2a4a}
+  .tile:hover{border-color:#f6d77a}.tile.used{visibility:hidden}
+  .fb{margin-top:16px;border-radius:14px;padding:14px 16px;display:none}
+  .fb.show{display:block}
+  .fb.good{background:rgba(76,199,122,.18);border:1px solid #4cc77a;color:#b9f5cd}
+  .fb.wrong{background:rgba(255,107,129,.15);border:1px solid #ff6b81;color:#ffc2cc}
+  .fb b{display:block;font-size:17px;margin-bottom:2px}
+  .go{width:100%;margin-top:12px}
+  .intro .tr{font-size:26px;color:#fff;text-align:center;font-weight:700;margin-bottom:14px}
+  .intro .ex{background:#0a1020;border:1px solid #1d2a4a;border-radius:12px;padding:12px 14px;color:#d6e0f7;line-height:1.6;margin-bottom:6px}
+  .intro .ex small{color:#8ea0c4;display:block}
+  .newtag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;color:#1b1204;background:#80ed99;border-radius:8px;padding:3px 8px;margin-bottom:8px}
+  .end{text-align:center;padding:10px 0}
+  .end h2{font-size:28px;color:#f6d77a;margin:6px 0}
+  .end .row{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+  .end .pill{padding:10px 16px;border-radius:14px;border:1px solid #2b3a63;background:#0f1830;min-width:90px}
+  .end .pill b{display:block;font-size:22px;color:#fff}
+  .miss{text-align:left;margin:10px auto 0;max-width:420px;font-size:14px;color:#c8d4f2}
+  .miss div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #1d2a4a}
+  .miss b{color:#f6d77a}
+  .dict{width:100%;border-collapse:collapse;font-size:15px}
+  .dict td{padding:7px 6px;border-bottom:1px solid #1d2a4a}
+  .dict td:first-child{color:#f6d77a;font-weight:700}
+  .dict button{border:0;background:none;color:#9db4e6;font-size:18px;cursor:pointer}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}
+  .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .note{font-size:12px;color:#7d8fb5;margin-top:10px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="cn-wrap wrap">
+  <div class="cn-top">
+    <a class="cn-back" id="back" href="index.html">← Ana menü</a>
+    <img id="lg" alt="">
+    <h1>İngilizce Çalış</h1>
+    <span class="cn-badge" id="badge"></span>
+  </div>
+
+  <div id="home">
+    <div class="stats">
+      <div class="stat">🔥 Seri<b id="stStreak">0 gün</b></div>
+      <div class="stat">⭐ Toplam XP<b id="stXp">0</b></div>
+      <div class="stat">🎯 Günlük hedef <span id="stGoalTxt"></span><div class="goal"><i id="stGoal"></i></div></div>
+    </div>
+    <div class="due" id="due"></div>
+    <div class="mast">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:#b9c8ee;margin-bottom:8px"><span>📈 Kelime ustalığın</span><span id="mTxt"></span></div>
+      <div class="mbar" id="mbar"></div>
+      <div class="leg" id="mleg"></div>
+    </div>
+    <div class="tools">
+      <button class="cn-btn ghost" id="btnWeak">🧩 Zayıf kelimelerim</button>
+      <button class="cn-btn ghost" id="btnDict">📖 Sözlük</button>
+    </div>
+    <div class="units" id="units"></div>
+    <div class="mast" style="margin-top:14px">
+      <div style="font-size:13px;color:#b9c8ee">📅 Son 7 gün (kazanılan XP)</div>
+      <div class="week" id="week"></div>
+      <div class="setrow" id="micRow"><span>🎤 Konuşma alıştırmaları <small style="color:#7d8fb5">(mikrofon izni ister, ileri seviye kelimelerde çıkar)</small></span><button class="sw" id="micSw" title="Aç/kapat"></button></div>
+    </div>
+    <div class="note">Sistem <b>aralıklı tekrar</b> ile çalışır: yanlış yaptığın kelimeler hemen, doğru bildiklerin giderek seyrekleşen aralıklarla (1 · 2 · 4 · 8 · 16 gün) tekrar sorulur.<br>Dinleme sorularında tarayıcının İngilizce sesi kullanılır.</div>
+  </div>
+
+  <div id="dictView" hidden>
+    <div class="cn-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">📖 SÖZLÜK</h3><button class="cn-btn ghost" id="dictBack" style="padding:8px 14px">← Geri</button></div>
+      <div id="dictBody"></div>
+    </div>
+  </div>
+
+  <div id="lesson" hidden>
+    <div class="lt"><button class="x" id="lx" title="Dersten çık">✕</button><div class="lbar"><i id="lp"></i></div><div class="hearts" id="lh">❤ 5</div></div>
+    <div class="q" id="qbox"></div>
+    <div class="fb" id="fb"></div>
+    <button class="cn-btn go" id="goBtn" hidden>KONTROL ET</button>
+  </div>
+</div>
+
+<script src="cinar.js"></script>
+<script>
+'use strict';
+const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
+const $ = id => document.getElementById(id);
+$('lg').src = C.LOGO; $('back').href = C.link('index.html');
+
+/* ======================= İÇERİK ======================= */
+// kelimeler: "ingilizce=türkçe;..."   cümleler: satır satır "türkçe|ingilizce"
+const UNITS = [
+  { id: 'temel', t: 'Temel Kelimeler', e: '💬',
+    w: 'I=ben;you=sen;he=o (erkek);she=o (kadın);we=biz;they=onlar;this=bu;that=şu;here=burada;there=orada;what=ne;where=nerede;who=kim;why=neden;how=nasıl;when=ne zaman;and=ve;but=ama;with=ile;because=çünkü',
+    s: `Ben bir öğrenciyim.|I am a student.
+O benim arkadaşım.|She is my friend.
+Biz evdeyiz.|We are at home.
+Onlar çok nazik.|They are very kind.
+Nerelisin?|Where are you from?
+Bu nedir?|What is this?
+O burada değil.|He is not here.
+Anlamıyorum.|I do not understand.
+İngilizce konuşuyor musun?|Do you speak English?
+Evdeyim çünkü yorgunum.|I am at home because I am tired.` },
+  { id: 'selam', t: 'Selamlaşma', e: '👋',
+    w: 'hello=merhaba;goodbye=hoşça kal;please=lütfen;thanks=teşekkürler;sorry=özür dilerim;yes=evet;no=hayır;welcome=hoş geldin;morning=sabah;evening=akşam;night=gece;friend=arkadaş;name=isim;good=iyi',
+    s: `Merhaba, benim adım Ali.|Hello, my name is Ali.
+Günaydın!|Good morning!
+Tanıştığımıza memnun oldum.|Nice to meet you.
+Nasılsın?|How are you?
+İyiyim, teşekkür ederim.|I am fine, thank you.
+Yarın görüşürüz.|See you tomorrow.
+İyi geceler.|Good night.
+Adın nedir?|What is your name?
+Lütfen bana yardım et.|Please help me.` },
+  { id: 'sayi', t: 'Sayılar', e: '🔢',
+    w: 'one=bir;two=iki;three=üç;four=dört;five=beş;six=altı;seven=yedi;eight=sekiz;nine=dokuz;ten=on;twenty=yirmi;hundred=yüz;zero=sıfır;first=birinci',
+    s: `İki erkek kardeşim var.|I have two brothers.
+Beş elma var.|There are five apples.
+O on yaşında.|She is ten years old.
+Üç sandalyeye ihtiyacım var.|I need three chairs.
+Ders dokuzda başlıyor.|The class starts at nine.
+Yüz kişi burada.|One hundred people are here.` },
+  { id: 'renk', t: 'Renkler', e: '🎨',
+    w: 'red=kırmızı;blue=mavi;green=yeşil;yellow=sarı;black=siyah;white=beyaz;orange=turuncu;pink=pembe;purple=mor;brown=kahverengi;grey=gri;color=renk',
+    s: `Gökyüzü mavi.|The sky is blue.
+Kırmızı arabayı seviyorum.|I like the red car.
+Onun beyaz bir elbisesi var.|She has a white dress.
+Yapraklar yeşil.|The leaves are green.
+En sevdiğim renk mor.|My favorite color is purple.
+Kedim siyah.|My cat is black.` },
+  { id: 'aile', t: 'Aile', e: '👨‍👩‍👧',
+    w: 'mother=anne;father=baba;sister=kız kardeş;brother=erkek kardeş;grandmother=büyükanne;grandfather=büyükbaba;son=oğul;daughter=kız evlat;baby=bebek;child=çocuk;family=aile;parents=ebeveynler;husband=koca;wife=eş (kadın)',
+    s: `Bu benim ailem.|This is my family.
+Annem bir öğretmen.|My mother is a teacher.
+Bir kız kardeşim var.|I have one sister.
+Onun babası bir hastanede çalışıyor.|Her father works in a hospital.
+Bebek uyuyor.|The baby is sleeping.
+Anne babam İstanbul'da yaşıyor.|My parents live in Istanbul.
+Büyükannem çok iyi yemek yapar.|My grandmother cooks very well.` },
+  { id: 'yemek', t: 'Yiyecek & İçecek', e: '🍎',
+    w: 'bread=ekmek;water=su;milk=süt;apple=elma;cheese=peynir;egg=yumurta;rice=pirinç;meat=et;fish=balık;tea=çay;coffee=kahve;sugar=şeker;soup=çorba;breakfast=kahvaltı;lunch=öğle yemeği;dinner=akşam yemeği',
+    s: `Her sabah çay içerim.|I drink tea every morning.
+O bir elma yer.|She eats an apple.
+Biraz su istiyoruz.|We want some water.
+Kahve sever misin?|Do you like coffee?
+Ben açım.|I am hungry.
+Kahvaltı hazır.|Breakfast is ready.
+Çorbada tuz var.|There is salt in the soup.` },
+  { id: 'hayvan', t: 'Hayvanlar', e: '🐶',
+    w: 'dog=köpek;cat=kedi;bird=kuş;horse=at;cow=inek;sheep=koyun;rabbit=tavşan;lion=aslan;elephant=fil;monkey=maymun;duck=ördek;chicken=tavuk;mouse=fare;bear=ayı',
+    s: `Kedi masanın üstünde.|The cat is on the table.
+Küçük bir köpeğim var.|I have a small dog.
+Kuşlar uçabilir.|Birds can fly.
+Aslan çok büyük.|The lion is very big.
+Maymun muz sever.|The monkey likes bananas.
+Çiftlikte bir at var.|There is a horse on the farm.` },
+  { id: 'meslek', t: 'Meslekler', e: '💼',
+    w: 'teacher=öğretmen;doctor=doktor;nurse=hemşire;driver=şoför;cook=aşçı;farmer=çiftçi;engineer=mühendis;student=öğrenci;lawyer=avukat;artist=sanatçı;worker=işçi;manager=müdür;therapist=terapist;pilot=pilot',
+    s: `O bir doktor.|She is a doctor.
+Erkek kardeşim bir mühendis.|My brother is an engineer.
+Öğretmen öğrencilere yardım eder.|The teacher helps the students.
+O şoför olarak çalışıyor.|He works as a driver.
+Terapist olmak istiyorum.|I want to be a therapist.
+Hemşire çok yardımsever.|The nurse is very helpful.` },
+  { id: 'fiil', t: 'Günlük Fiiller', e: '🏃',
+    w: 'eat=yemek;drink=içmek;sleep=uyumak;walk=yürümek;run=koşmak;read=okumak;write=yazmak;speak=konuşmak;listen=dinlemek;play=oynamak;work=çalışmak;learn=öğrenmek;help=yardım etmek;open=açmak;close=kapatmak;buy=satın almak;go=gitmek;come=gelmek;want=istemek;like=sevmek',
+    s: `Okula otobüsle giderim.|I go to school by bus.
+Onlar bahçede oynuyor.|They play in the garden.
+İngilizce öğrenmek istiyorum.|I want to learn English.
+Lütfen dikkatle dinle.|Please listen carefully.
+O her gece bir kitap okur.|She reads a book every night.
+Birlikte ders çalışıyoruz.|We study together.
+Bana yardım edebilir misin?|Can you help me?
+Kapıyı açabilir misin?|Can you open the door?` },
+  { id: 'okul', t: 'Okul & Eğitim', e: '📚',
+    w: 'school=okul;book=kitap;pen=tükenmez kalem;pencil=kurşun kalem;notebook=defter;class=sınıf;lesson=ders;homework=ödev;exam=sınav;desk=sıra;board=tahta;bag=çanta;question=soru;answer=cevap',
+    s: `Lütfen kitabını aç.|Open your book, please.
+Ödevimi okuldan sonra yaparım.|I do my homework after school.
+Sınav yarın.|The exam is tomorrow.
+Bir soru sorabilir miyim?|Can I ask a question?
+Adını deftere yaz.|Write your name on the notebook.
+Çantam sırada.|My bag is on the desk.` },
+  { id: 'zaman', t: 'Zaman & Günler', e: '⏰',
+    w: 'today=bugün;tomorrow=yarın;yesterday=dün;week=hafta;month=ay;year=yıl;day=gün;hour=saat (süre);minute=dakika;Monday=pazartesi;Friday=cuma;Sunday=pazar;always=her zaman;never=asla;often=sık sık;now=şimdi',
+    s: `Her gün çalışırım.|I work every day.
+Pazartesi günü bir toplantımız var.|We have a meeting on Monday.
+Bugün güzel bir gün.|Today is a good day.
+O asla kahve içmez.|She never drinks coffee.
+Haftaya görüşürüz.|See you next week.
+Şimdi gitmeliyim.|I must go now.` },
+  { id: 'duygu', t: 'Duygular & Sıfatlar', e: '😊',
+    w: 'happy=mutlu;sad=üzgün;tired=yorgun;angry=kızgın;hungry=aç;big=büyük;small=küçük;hot=sıcak;cold=soğuk;new=yeni;beautiful=güzel;easy=kolay;difficult=zor;fast=hızlı;slow=yavaş;kind=nazik',
+    s: `Bugün çok mutluyum.|I am very happy today.
+O yorgun.|He is tired.
+Su soğuk.|The water is cold.
+Bu soru kolay.|This question is easy.
+Yeni öğretmen nazik.|The new teacher is kind.
+Bu çanta çok büyük.|This bag is very big.` },
+  { id: 'yer', t: 'Mekanlar & Yön', e: '🏙️',
+    w: 'house=ev;room=oda;kitchen=mutfak;bathroom=banyo;garden=bahçe;street=sokak;city=şehir;hospital=hastane;market=market;bank=banka;park=park;left=sol;right=sağ;near=yakın;far=uzak',
+    s: `Banyo nerede?|Where is the bathroom?
+Hastane parka yakın.|The hospital is near the park.
+Bankada sola dön.|Turn left at the bank.
+Evimin büyük bir bahçesi var.|My house has a big garden.
+Market buradan uzak.|The market is far from here.
+Odam küçük.|My room is small.` },
+  { id: 'kalip', t: 'Günlük Kalıplar', e: '🗣️',
+    w: 'excuse me=affedersiniz;of course=tabii ki;maybe=belki;no problem=sorun değil;thank you very much=çok teşekkür ederim;how much=ne kadar;I would like=rica ediyorum, istiyorum;let us go=hadi gidelim;take care=kendine iyi bak;good luck=iyi şanslar;I agree=katılıyorum;I do not know=bilmiyorum;I am sorry=üzgünüm;I understand=anlıyorum;one moment=bir dakika',
+    s: `Affedersiniz, banka nerede?|Excuse me, where is the bank?
+Tabii ki size yardım edebilirim.|Of course I can help you.
+Belki yarın gelirim.|Maybe I will come tomorrow.
+Sorun değil.|No problem.
+Bir kahve istiyorum, lütfen.|I would like a coffee, please.
+Kendine iyi bak.|Take care.
+Sana katılıyorum.|I agree with you.` },
+  { id: 'alis', t: 'Alışveriş', e: '🛒',
+    w: 'money=para;price=fiyat;cheap=ucuz;expensive=pahalı;shop=dükkan;sell=satmak;pay=ödemek;cash=nakit;card=kart;size=beden;discount=indirim;receipt=fiş;customer=müşteri;change=bozuk para',
+    s: `Bu ne kadar?|How much is this?
+Bu çok pahalı.|It is too expensive.
+Kartla ödemek istiyorum.|I want to pay by card.
+Daha küçük bir bedeniniz var mı?|Do you have a smaller size?
+Fişi alabilir miyim lütfen?|Can I have the receipt, please?
+Müşteri indirim istiyor.|The customer wants a discount.` },
+  { id: 'is', t: 'İş & Ofis', e: '🏢',
+    w: 'office=ofis;meeting=toplantı;computer=bilgisayar;phone=telefon;email=e-posta;boss=patron;colleague=iş arkadaşı;salary=maaş;job=iş;project=proje;report=rapor;deadline=son tarih;schedule=program;team=takım',
+    s: `Saat onda bir toplantım var.|I have a meeting at ten.
+İş arkadaşım çok yardımsever.|My colleague is very helpful.
+Lütfen bana raporu gönder.|Please send me the report.
+Son tarih cuma günü.|The deadline is on Friday.
+Büyük bir ofiste çalışıyorum.|I work in a big office.
+Takımımız yeni bir proje başlatıyor.|Our team starts a new project.` },
+  { id: 'saglik', t: 'Sağlık', e: '🏥',
+    w: 'health=sağlık;medicine=ilaç;headache=baş ağrısı;fever=ateş;pain=ağrı;sick=hasta;healthy=sağlıklı;blood=kan;heart=kalp;hand=el;head=baş;eye=göz;tooth=diş;stomach=mide',
+    s: `Başım ağrıyor.|I have a headache.
+Onun ateşi var.|She has a fever.
+Bu ilacı günde iki kez al.|Take this medicine twice a day.
+O bugün hasta.|He is sick today.
+Bir doktora görünmelisin.|You should see a doctor.
+Sağlıklı yemek yemek önemlidir.|Healthy food is important.` },
+  { id: 'seyahat', t: 'Seyahat', e: '✈️',
+    w: 'travel=seyahat etmek;ticket=bilet;hotel=otel;airport=havalimanı;train=tren;bus=otobüs;car=araba;map=harita;passport=pasaport;suitcase=bavul;arrive=varmak;leave=ayrılmak;early=erken;late=geç',
+    s: `Havalimanı nerede?|Where is the airport?
+Ankara'ya bir bilete ihtiyacım var.|I need a ticket to Ankara.
+Tren öğlen varır.|The train arrives at noon.
+Küçük bir otelde kalıyoruz.|We stay in a small hotel.
+Geç kalma.|Do not be late.
+Pasaportun yanında mı?|Do you have your passport?` },
+  { id: 'gecmis', t: 'Geçmiş Zaman', e: '📜',
+    w: 'went=gitti;ate=yemek yedi;saw=gördü;came=geldi;made=yaptı;took=aldı, götürdü;bought=satın aldı;wrote=yazdı;spoke=konuştu;gave=verdi;found=buldu;knew=bildi',
+    s: `Dün okula gittim.|I went to school yesterday.
+O yeni bir çanta satın aldı.|She bought a new bag.
+Akşam yemeğini yedide yedik.|We ate dinner at seven.
+Onlar büyük bir kuş gördü.|They saw a big bird.
+O uzun bir mektup yazdı.|He wrote a long letter.
+Anahtarımı buldum.|I found my key.` }
+];
+const WORDS = [], SENTS = [];
+UNITS.forEach(u => {
+  u.words = u.w.split(';').map(p => { const [en, tr] = p.split('='); const o = { en, tr, u: u.id, e: u.e }; WORDS.push(o); return o; });
+  u.sents = u.s.split('\n').map(l => { const [tr, en] = l.split('|'); const o = { tr, en, u: u.id }; SENTS.push(o); return o; });
+});
+const TRCOUNT = {}; WORDS.forEach(w => TRCOUNT[w.tr] = (TRCOUNT[w.tr] || 0) + 1);
+const ENCOUNT = {}; WORDS.forEach(w => ENCOUNT[w.en.toLowerCase()] = (ENCOUNT[w.en.toLowerCase()] || 0) + 1);
+const FILLER = 'the a is are I you he she we they not in on at to very my your and with can do have'.split(' ');
+
+/* ======================= YARDIMCILAR ======================= */
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, n) => shuffle(a).slice(0, n);
+const norm = s => String(s).toLowerCase().replace(/[.,!?;:"“”]/g, '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+const esc = C.esc;
+const dayNum = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+const tokens = en => en.replace(/[.,!?]/g, '').split(' ').filter(Boolean);
+// kelime -> onu içeren örnek cümleler (tek kelimeler için)
+const LINKS = {};
+SENTS.forEach(s => tokens(s.en).forEach(t => { const k = t.toLowerCase(); (LINKS[k] = LINKS[k] || []).push(s); }));
+const linkSent = w => { if (w.en.includes(' ')) return null; const a = LINKS[w.en.toLowerCase()]; return a ? a[rnd(a.length)] : null; };
+
+/* ======================= KAYIT & ARALIKLI TEKRAR ======================= */
+const KEY = 'cinar-ing-v1';
+let SV = { xp: 0, streak: 0, last: 0, dayXp: 0, day: 0, words: {}, hist: {}, mic: false, units: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) SV = Object.assign(SV, s); } catch (e) { }
+if (typeof SV.last !== 'number') SV.last = 0;           // eski sürümden geçiş
+if (typeof SV.day !== 'number') { SV.day = 0; SV.dayXp = 0; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch (e) { } };
+function dayRoll() { const d = dayNum(); if (SV.day !== d) { SV.day = d; SV.dayXp = 0; } }
+dayRoll();
+const INTERVAL = [0, 1, 2, 4, 8, 16];
+function wstat(en) {
+  let s = SV.words[en];
+  if (Array.isArray(s)) { s = { b: s[0] >= 3 ? 3 : s[0] >= 1 ? 1 : 0, d: dayNum(), ok: s[0], bad: s[1] }; SV.words[en] = s; }
+  return s || null;
+}
+const ensure = en => wstat(en) || (SV.words[en] = { b: 0, d: dayNum(), ok: 0, bad: 0 });
+function srs(w, ok) {
+  const s = ensure(w.en);
+  if (ok) { s.ok++; s.b = Math.min(5, s.b + 1); s.d = dayNum() + INTERVAL[s.b]; }
+  else { s.bad++; s.b = Math.max(0, s.b - 1); s.d = dayNum(); }
+}
+const isDue = w => { const s = wstat(w.en); return !!s && s.d <= dayNum(); };
+const LEVELS = [['Yeni', '#46506b'], ['Öğreniyor', '#ff8fa3'], ['Biliyor', '#f6d77a'], ['Ustalaştı', '#80ed99']];
+function levelOf(w) { const s = wstat(w.en); if (!s) return 0; return s.b <= 2 ? 1 : s.b <= 4 ? 2 : 3; }
+
+/* seslendirme & konuşma tanıma */
+const TTS = 'speechSynthesis' in window;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let voice = null;
+function pickVoice() {
+  if (!TTS) return; const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => v.lang === 'en-US' && /female|samantha|zira|google/i.test(v.name)) || vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if (TTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, slow) {
+  if (!TTS) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = slow ? 0.55 : 0.9; if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+
+/* ======================= ANA EKRAN ======================= */
+function dueWords() { return WORDS.filter(isDue); }
+function unitPct(u) { let t = 0; u.words.forEach(w => { const s = wstat(w.en); if (s) t += (s.b + 1) / 6; }); return Math.round(t / u.words.length * 100); }
+function showHome() {
+  dayRoll(); if (TTS) speechSynthesis.cancel();
+  $('home').hidden = false; $('lesson').hidden = true; $('dictView').hidden = true;
+  $('stStreak').textContent = SV.streak + ' gün'; $('stXp').textContent = SV.xp;
+  const goal = 50; $('stGoalTxt').textContent = Math.min(SV.dayXp, goal) + '/' + goal + ' XP';
+  $('stGoal').style.width = Math.min(100, SV.dayXp / goal * 100) + '%';
+  // günlük tekrar
+  const due = dueWords().length, seen = WORDS.filter(w => wstat(w.en)).length;
+  const dueEl = $('due');
+  if (due > 0) { dueEl.className = 'due'; dueEl.innerHTML = '<div class="t"><b>🔁 Bugün ' + due + ' kelime tekrar zamanı geldi</b><span>Unutmadan pekiştir: kısa bir tekrar dersi hazır.</span></div><button class="cn-btn" id="btnDue">Tekrara başla</button>'; $('btnDue').onclick = () => { C.Sound.play('click'); startLesson('review'); }; }
+  else { dueEl.className = 'due none'; dueEl.innerHTML = '<div class="t"><b>✅ Bugünün tekrarı tamam</b><span>' + (seen ? 'Yeni bir ünite ile devam edebilirsin.' : 'Aşağıdan bir ünite seçip başla!') + '</span></div>'; }
+  // ustalık
+  const m = [0, 0, 0, 0]; WORDS.forEach(w => m[levelOf(w)]++);
+  $('mbar').innerHTML = [3, 2, 1, 0].map(i => '<i style="width:' + (m[i] / WORDS.length * 100) + '%;background:' + LEVELS[i][1] + '"></i>').join('');
+  $('mleg').innerHTML = [3, 2, 1, 0].map(i => '<span style="--c:' + LEVELS[i][1] + '">' + LEVELS[i][0] + ' <b style="color:#fff">' + m[i] + '</b></span>').join('');
+  $('mTxt').textContent = seen + '/' + WORDS.length + ' kelime görüldü';
+  // üniteler
+  let recId = null; for (const u of UNITS) if (unitPct(u) < 50) { recId = u.id; break; }
+  $('units').innerHTML = UNITS.map(u => {
+    const p = unitPct(u), nw = u.words.filter(w => wstat(w.en)).length;
+    return '<div class="unit' + (u.id === recId ? ' rec' : '') + '" data-u="' + u.id + '">' + (u.id === recId ? '<span class="badge">ÖNERİLEN</span>' : '') + '<div class="e">' + u.e + '</div><h3>' + esc(u.t) + '</h3><small>' + nw + '/' + u.words.length + ' kelime · ' + u.sents.length + ' cümle</small><div class="up"><i style="width:' + p + '%"></i></div></div>';
+  }).join('');
+  // haftalık grafik
+  const names = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'], today = dayNum(); let mx = 10, rows = [];
+  for (let i = 6; i >= 0; i--) { const d = today - i, xp = SV.hist[d] || 0; mx = Math.max(mx, xp); rows.push([d, xp]); }
+  $('week').innerHTML = rows.map(([d, xp]) => '<div><b>' + (xp || '') + '</b><i style="height:' + Math.max(3, xp / mx * 62) + 'px"></i>' + names[new Date(d * 864e5 + 12 * 36e5).getUTCDay()] + '</div>').join('');
+  $('micRow').style.display = SR ? '' : 'none';
+  $('micSw').className = 'sw' + (SV.mic ? ' on' : '');
+}
+$('micSw').onclick = () => { SV.mic = !SV.mic; save(); $('micSw').className = 'sw' + (SV.mic ? ' on' : ''); C.Sound.play('click'); };
+$('units').addEventListener('click', e => { const el = e.target.closest('.unit'); if (el) { C.Sound.play('click'); startLesson('unit', [el.dataset.u]); } });
+$('btnWeak').onclick = () => { C.Sound.play('click'); startLesson('weak'); };
+$('btnDict').onclick = () => { C.Sound.play('click'); showDict(); };
+$('dictBack').onclick = showHome;
+function showDict() {
+  $('home').hidden = true; $('dictView').hidden = false;
+  $('dictBody').innerHTML = UNITS.map(u => '<h3 style="margin-top:16px">' + u.e + ' ' + esc(u.t.toUpperCase()) + '</h3><table class="dict">' +
+    u.words.map(w => '<tr><td><span class="dot" style="--c:' + LEVELS[levelOf(w)][1] + '" title="' + LEVELS[levelOf(w)][0] + '"></span>' + esc(w.en) + '</td><td>' + esc(w.tr) + '</td><td><button data-s="' + esc(w.en) + '" title="Dinle">🔊</button></td></tr>').join('') +
+    u.sents.map(s => '<tr><td colspan="2" style="color:#d6e0f7;font-weight:400">' + esc(s.en) + '<br><small style="color:#8ea0c4">' + esc(s.tr) + '</small></td><td><button data-s="' + esc(s.en) + '" title="Dinle">🔊</button></td></tr>').join('') + '</table>').join('');
+}
+$('dictBody').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) speak(b.dataset.s); });
+
+/* ======================= DERS ÜRETİMİ ======================= */
+function distractWords(w, key, n) {
+  const same = WORDS.filter(x => x.u === w.u && x[key] !== w[key]);
+  const other = WORDS.filter(x => x.u !== w.u && x[key] !== w[key]);
+  const out = [], seen = new Set([w[key].toLowerCase()]);
+  for (const x of shuffle(same).concat(shuffle(other))) {
+    const k = x[key].toLowerCase(); if (seen.has(k)) continue;
+    seen.add(k); out.push(x[key]); if (out.length >= n) break;
+  }
+  return out;
+}
+function qMC(w, dir) {
+  if (dir === 'tr-en') return { t: 'mc', dir, w, prompt: w.tr, answer: w.en, options: shuffle([w.en].concat(distractWords(w, 'en', 3))), head: 'Bu kelimenin İngilizcesi nedir?' };
+  return { t: 'mc', dir, w, prompt: w.en, answer: w.tr, options: shuffle([w.tr].concat(distractWords(w, 'tr', 3))), head: 'Bu kelimenin Türkçesi nedir?', speak: w.en };
+}
+const qListen = w => ({ t: 'listen', w, answer: w.en, options: shuffle([w.en].concat(distractWords(w, 'en', 3))), head: 'Duyduğun kelimeyi seç', speak: w.en });
+const qType = w => ({ t: 'type', w, prompt: w.tr, answer: w.en, head: 'İngilizcesini yaz' });
+function qCloze(w) {
+  const s = linkSent(w); if (!s) return null;
+  const re = new RegExp('\\b' + w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+  if (!re.test(s.en)) return null;
+  return { t: 'cloze', w, s, blank: s.en.replace(re, '_____'), answer: w.en, options: shuffle([w.en].concat(distractWords(w, 'en', 3))), head: 'Boşluğu doldur' };
+}
+const qSpeak = w => ({ t: 'speak', w, answer: w.en, head: 'Yüksek sesle söyle' });
+const qIntro = w => ({ t: 'intro', w, s: linkSent(w), head: 'Yeni kelime' });
+const qMatch = ws => ({ t: 'match', pairs: ws.map(w => ({ en: w.en, tr: w.tr })), head: 'Eşleri bul', ws });
+function qBuild(s, audio) {
+  const toks = tokens(s.en), have = new Set(toks.map(x => x.toLowerCase()));
+  const extra = pick(FILLER.filter(f => !have.has(f.toLowerCase())), 3);
+  return { t: 'build', s, audio, tokens: toks, tiles: shuffle(toks.concat(extra)), head: audio ? 'Duyduğun cümleyi yaz' : 'Bu cümleyi İngilizceye çevir', speak: audio ? s.en : null };
+}
+function selectWords(mode, unitIds) {
+  const today = dayNum();
+  if (mode === 'unit') {
+    const pool = WORDS.filter(w => unitIds.includes(w.u));
+    const news = pool.filter(w => !wstat(w.en)), seen = pool.filter(w => wstat(w.en));
+    const dues = seen.filter(w => wstat(w.en).d <= today).sort((a, b) => wstat(a.en).d - wstat(b.en).d);
+    const rest = seen.filter(w => wstat(w.en).d > today).sort((a, b) => wstat(a.en).b - wstat(b.en).b);
+    const newN = Math.min(news.length, dues.length >= 4 ? 2 : 3);
+    const ch = news.slice(0, newN);
+    for (const w of dues.concat(rest)) { if (ch.length >= 6) break; ch.push(w); }
+    return ch;
+  }
+  const seen = WORDS.filter(w => wstat(w.en));
+  if (mode === 'review') {
+    const d = seen.filter(w => wstat(w.en).d <= today).sort((a, b) => wstat(a.en).d - wstat(b.en).d);
+    return (d.length ? d : seen.sort((a, b) => wstat(a.en).b - wstat(b.en).b)).slice(0, 8);
+  }
+  // weak
+  const ratio = w => { const s = wstat(w.en); return s.bad / (s.ok + s.bad + 1); };
+  const bad = seen.filter(w => wstat(w.en).bad > 0).sort((a, b) => ratio(b) - ratio(a));
+  return (bad.length ? bad : seen.sort((a, b) => wstat(a.en).b - wstat(b.en).b)).slice(0, 8);
+}
+function questionFor(w, isNew) {
+  const s = wstat(w.en), b = isNew || !s ? 0 : s.b;
+  const uniqTr = TRCOUNT[w.tr] === 1, uniqEn = ENCOUNT[w.en.toLowerCase()] === 1;
+  const hasLink = !w.en.includes(' ') && LINKS[w.en.toLowerCase()];
+  const o = [];
+  if (b <= 0) { o.push('en-tr', 'en-tr'); if (TTS) o.push('listen'); }
+  else if (b === 1) { if (uniqTr) o.push('tr-en'); o.push('en-tr'); if (TTS) o.push('listen'); }
+  else if (b <= 3) { if (hasLink) o.push('cloze', 'cloze'); if (uniqTr && uniqEn) o.push('type'); if (uniqTr) o.push('tr-en'); if (TTS) o.push('listen'); }
+  else { if (uniqTr && uniqEn) o.push('type', 'type'); if (hasLink) o.push('cloze'); if (SV.mic && SR) o.push('speak'); }
+  if (!o.length) o.push('en-tr');
+  const k = o[rnd(o.length)];
+  if (k === 'cloze') return qCloze(w) || qMC(w, 'en-tr');
+  if (k === 'listen') return qListen(w);
+  if (k === 'type') return qType(w);
+  if (k === 'speak') return qSpeak(w);
+  return qMC(w, k);
+}
+function makeLesson(mode, unitIds) {
+  const chosen = selectWords(mode, unitIds);
+  const newWords = chosen.filter(w => !wstat(w.en));
+  const intros = newWords.map(qIntro);
+  const quiz = shuffle(chosen.map(w => questionFor(w, newWords.includes(w))));
+  if (chosen.length >= 4) quiz.splice(Math.floor(quiz.length / 2), 0, qMatch(chosen.slice(0, 5)));
+  // cümleler: seçilen kelimeleri içerenler öncelikli
+  const keys = new Set(chosen.map(w => w.en.toLowerCase()));
+  let pool = mode === 'unit' ? SENTS.filter(s => unitIds.includes(s.u)) : SENTS;
+  const score = s => tokens(s.en).filter(t => keys.has(t.toLowerCase())).length + Math.random();
+  pool = pool.filter(s => mode === 'unit' || score(s) >= 1);
+  const ss = pool.sort((a, b) => score(b) - score(a)).slice(0, mode === 'unit' ? 3 : 2);
+  const builds = ss.map((s, i) => qBuild(s, i === 1 && TTS));
+  return { qs: intros.concat(quiz, builds), newWords, chosen };
+}
+
+/* ======================= DERS AKIŞI ======================= */
+let L = null;
+function startLesson(mode, unitIds) {
+  const les = makeLesson(mode, unitIds);
+  if (!les.qs.length) { alert('Henüz çalışılmış kelime yok. Önce bir ünite ile başla!'); return; }
+  L = { mode, unitIds, qs: les.qs, newWords: les.newWords, i: 0, hearts: 5, first: { ok: 0, total: 0 }, missed: new Map(), touched: new Set(), done: false };
+  $('home').hidden = true; $('dictView').hidden = true; $('lesson').hidden = false;
+  C.Sound.play('start'); render();
+}
+$('lx').onclick = () => { if (confirm('Dersten çıkmak istiyor musun? Bu dersteki ilerleme kaybolur.')) showHome(); };
+function hud() { $('lp').style.width = Math.min(100, L.done ? 100 : (L.i / L.qs.length * 100)) + '%'; $('lh').textContent = '❤ ' + L.hearts; }
+function clearFb() { $('fb').className = 'fb'; $('fb').innerHTML = ''; $('goBtn').hidden = true; $('goBtn').onclick = null; }
+function render() {
+  hud(); clearFb();
+  const q = L.qs[L.i]; if (!q) return finish();
+  const box = $('qbox'); box.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = q.head; box.appendChild(h);
+  if (q.t === 'intro') renderIntro(box, q);
+  else if (q.t === 'mc' || q.t === 'listen' || q.t === 'cloze') renderMC(box, q);
+  else if (q.t === 'type') renderType(box, q);
+  else if (q.t === 'match') renderMatch(box, q);
+  else if (q.t === 'speak') renderSpeak(box, q);
+  else renderBuild(box, q);
+}
+const spkBtn = (text, slow) => '<button class="spk" data-sp="' + esc(text) + '" title="Dinle">🔊</button>' + (slow ? '<button class="spk" data-sp="' + esc(text) + '" data-slow="1" title="Yavaş dinle">🐢</button>' : '');
+$('qbox').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (b) speak(b.dataset.sp, !!b.dataset.slow); });
+const auto = text => { if (!C.Sound.muted) setTimeout(() => speak(text), 250); };
+const nextBtn = (label, fn) => { const go = $('goBtn'); go.hidden = false; go.textContent = label; go.onclick = fn; go.focus(); };
+
+/* sonuç işleme: SRS yalnızca sorunun İLK denemesinde güncellenir */
+function wordResult(w, ok, q) {
+  if (!w || q.retried) return;
+  srs(w, ok); L.touched.add(w.en); L.first.total++;
+  if (ok) L.first.ok++; else L.missed.set(w.en, w.tr);
+  save();
+}
+function requeue(q) {
+  if (q.retried) return;
+  const clone = Object.assign({}, q, { retried: true });
+  if (clone.t === 'mc' || clone.t === 'listen' || clone.t === 'cloze') clone.options = shuffle(clone.options);
+  L.qs.splice(Math.min(L.qs.length, L.i + 4), 0, clone);
+}
+function verdict(q, ok, correctText) {
+  const fb = $('fb');
+  if (ok) { C.Sound.play('correct'); fb.className = 'fb show good'; fb.innerHTML = '<b>Doğru! 🎉</b>' + (correctText ? esc(correctText) : ''); }
+  else {
+    L.hearts = Math.max(0, L.hearts - 1); C.Sound.play('wrong'); fb.className = 'fb show wrong';
+    fb.innerHTML = '<b>Yanlış</b>Doğru cevap: ' + esc(correctText || '') + '<br><small>Bu soru birazdan tekrar gelecek.</small>';
+    requeue(q);
+  }
+  hud(); nextBtn('DEVAM', () => { L.i++; render(); });
+}
+function finish() {
+  L.done = true; hud(); dayRoll();
+  const f = L.first, acc = f.total ? Math.round(f.ok / f.total * 100) : 100;
+  const xp = 8 + f.ok + 2 * L.newWords.length + (acc >= 80 ? 5 : 0);
+  SV.xp += xp; SV.dayXp += xp; const d = dayNum(); SV.hist[d] = (SV.hist[d] || 0) + xp;
+  if (SV.last !== d) { SV.streak = SV.last === d - 1 ? SV.streak + 1 : 1; SV.last = d; }
+  save(); C.Sound.play('win');
+  const miss = [...L.missed].map(([en, tr]) => '<div><b>' + esc(en) + '</b><span>' + esc(tr) + '</span></div>').join('');
+  $('qbox').innerHTML = '<div class="end"><div style="font-size:54px">' + (acc >= 80 ? '🏆' : '💪') + '</div><h2>Ders tamamlandı!</h2><div class="row"><div class="pill">⭐ XP<b>+' + xp + '</b></div><div class="pill">🎯 İlk deneme<b>%' + acc + '</b></div><div class="pill">🆕 Yeni kelime<b>' + L.newWords.length + '</b></div><div class="pill">🔥 Seri<b>' + SV.streak + ' gün</b></div></div>' +
+    (miss ? '<p style="color:#8ea0c4;margin:6px 0 0">Bugün tekrar edilecek kelimeler:</p><div class="miss">' + miss + '</div>' : '<p style="color:#80ed99">Hiç hata yapmadın, harika!</p>') + '</div>';
+  clearFb();
+  nextBtn('BİR DERS DAHA', () => startLesson(L.mode, L.unitIds));
+  const b = document.createElement('button'); b.className = 'cn-btn ghost go'; b.textContent = 'Ana ekran'; b.onclick = showHome; $('qbox').firstChild.appendChild(b);
+}
+
+/* ---- yeni kelime tanıtımı ---- */
+function renderIntro(box, q) {
+  const w = q.w, d = document.createElement('div'); d.className = 'intro'; d.style.textAlign = 'center';
+  d.innerHTML = '<span class="newtag">YENİ</span><div class="big">' + esc(w.en) + spkBtn(w.en, true) + '</div><div class="tr">' + esc(w.tr) + '</div>' +
+    (q.s ? '<div class="ex" style="text-align:left">' + esc(q.s.en) + '<small>' + esc(q.s.tr) + '</small></div><div style="text-align:left">' + spkBtn(q.s.en) + '</div>' : '');
+  box.appendChild(d); auto(w.en);
+  ensure(w.en); save();
+  nextBtn('ANLADIM', () => { L.i++; render(); });
+}
+/* ---- çoktan seçmeli / dinleme / boşluk doldurma ---- */
+function renderMC(box, q) {
+  const big = document.createElement('div');
+  if (q.t === 'listen') { big.className = 'big'; big.innerHTML = spkBtn(q.answer, true); }
+  else if (q.t === 'cloze') { big.className = 'big s'; big.innerHTML = '<span>' + esc(q.blank) + '</span>'; }
+  else { big.className = 'big'; big.innerHTML = '<span>' + esc(q.prompt) + '</span>' + (q.speak ? spkBtn(q.speak) : ''); }
+  box.appendChild(big);
+  if (q.t === 'cloze') { const sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = q.s.tr; box.appendChild(sb); }
+  const o = document.createElement('div'); o.className = 'opts';
+  q.options.forEach(t => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; o.appendChild(b); });
+  box.appendChild(o);
+  if (q.t === 'listen' || q.dir === 'en-tr') auto(q.speak);
+  o.addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+    const ok = b.textContent === q.answer;
+    o.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.textContent === q.answer) x.classList.add('ok'); });
+    if (!ok) b.classList.add('bad');
+    wordResult(q.w, ok, q);
+    if (q.dir === 'tr-en' || q.t === 'listen') speak(q.answer); else if (q.t === 'cloze') speak(q.s.en);
+    verdict(q, ok, q.t === 'cloze' ? q.s.en : (q.dir === 'en-tr' ? q.prompt + ' = ' + q.answer : q.answer));
+  });
+}
+/* ---- yazarak ---- */
+function renderType(box, q) {
+  const big = document.createElement('div'); big.className = 'big'; big.innerHTML = '<span>' + esc(q.prompt) + '</span>'; box.appendChild(big);
+  const inp = document.createElement('input'); inp.className = 'qin'; inp.placeholder = 'İngilizce yaz…'; inp.autocomplete = 'off'; inp.autocapitalize = 'off'; inp.spellcheck = false; box.appendChild(inp);
+  inp.focus();
+  let checked = false;
+  const check = () => {
+    if (checked) return; const v = norm(inp.value); if (!v) return; checked = true; inp.disabled = true;
+    const ok = v === norm(q.answer); wordResult(q.w, ok, q); speak(q.answer);
+    inp.style.borderColor = ok ? '#4cc77a' : '#ff6b81';
+    verdict(q, ok, q.answer);
+  };
+  nextBtn('KONTROL ET', check);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); if (!checked) check(); else $('goBtn').click(); } });
+}
+/* ---- konuşma ---- */
+function renderSpeak(box, q) {
+  const big = document.createElement('div'); big.className = 'big'; big.innerHTML = '<span>' + esc(q.answer) + '</span>' + spkBtn(q.answer) + '<button class="spk" id="micBtn" title="Konuş">🎤</button>'; box.appendChild(big);
+  const st = document.createElement('div'); st.className = 'sub'; st.textContent = 'Mikrofona dokun ve kelimeyi söyle.'; box.appendChild(st);
+  let done = false;
+  nextBtn('ŞİMDİ KONUŞAMAM (ATLA)', () => { if (!done) { L.i++; render(); } });
+  $('micBtn').onclick = () => {
+    if (done) return; const mb = $('micBtn'); mb.classList.add('rec'); st.textContent = 'Dinliyorum…';
+    try {
+      const r = new SR(); r.lang = 'en-US'; r.maxAlternatives = 5; r.interimResults = false;
+      r.onresult = e => {
+        done = true; mb.classList.remove('rec');
+        const alts = [...e.results[0]].map(a => norm(a.transcript)), target = norm(q.answer);
+        const ok = alts.some(a => a === target || a.split(' ').includes(target));
+        st.textContent = 'Duyduğum: "' + alts[0] + '"';
+        wordResult(q.w, ok, q); verdict(q, ok, q.answer);
+      };
+      r.onerror = () => { mb.classList.remove('rec'); st.textContent = 'Mikrofon kullanılamadı. İstersen atlayabilirsin.'; };
+      r.onend = () => mb.classList.remove('rec');
+      r.start();
+    } catch (e) { st.textContent = 'Konuşma tanıma bu tarayıcıda çalışmıyor. Atlayabilirsin.'; }
+  };
+}
+/* ---- eşleştirme ---- */
+function renderMatch(box, q) {
+  const wrap = document.createElement('div'); wrap.className = 'mcols';
+  const L1 = document.createElement('div'), R1 = document.createElement('div');
+  [L1, R1].forEach(c => { c.style.display = 'flex'; c.style.flexDirection = 'column'; c.style.gap = '10px'; });
+  const left = shuffle(q.pairs.map((p, i) => ({ t: p.en, i }))), right = shuffle(q.pairs.map((p, i) => ({ t: p.tr, i })));
+  const mk = (it, side) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = it.t; b.dataset.i = it.i; b.dataset.side = side; return b; };
+  left.forEach(it => L1.appendChild(mk(it, 'l'))); right.forEach(it => R1.appendChild(mk(it, 'r')));
+  wrap.appendChild(L1); wrap.appendChild(R1); box.appendChild(wrap);
+  let sel = null, remain = q.pairs.length, pen = false; const judged = new Set();
+  const judge = (i, ok) => { if (judged.has(i)) return; judged.add(i); wordResult(q.ws && q.ws[i], ok, q); };
+  wrap.addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b || b.classList.contains('done')) return;
+    if (b.dataset.side === 'l') speak(b.textContent);
+    if (!sel || sel.dataset.side === b.dataset.side) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); C.Sound.play('flip'); return; }
+    const a = sel; sel = null; a.classList.remove('sel');
+    if (a.dataset.i === b.dataset.i) {
+      C.Sound.play('chime'); a.classList.add('ok'); b.classList.add('ok');
+      setTimeout(() => { a.classList.add('done'); b.classList.add('done'); }, 350);
+      judge(+a.dataset.i, true);
+      if (--remain === 0) setTimeout(() => { C.Sound.play('correct'); const fb = $('fb'); fb.className = 'fb show good'; fb.innerHTML = '<b>Harika! 🎉</b>Hepsini eşleştirdin.'; nextBtn('DEVAM', () => { L.i++; render(); }); }, 500);
+    } else {
+      C.Sound.play('wrong'); [a, b].forEach(x => { x.classList.add('bad'); setTimeout(() => x.classList.remove('bad'), 450); });
+      judge(+a.dataset.i, false); judge(+b.dataset.i, false);
+      if (!pen) { pen = true; L.hearts = Math.max(0, L.hearts - 1); hud(); }
+    }
+  });
+}
+/* ---- cümle kurma ---- */
+function renderBuild(box, q) {
+  const prompt = document.createElement('div'); prompt.className = 'big s';
+  prompt.innerHTML = q.audio ? spkBtn(q.s.en, true) : '<span>' + esc(q.s.tr) + '</span>'; box.appendChild(prompt);
+  const area = document.createElement('div'); box.appendChild(area);
+  const ans = document.createElement('div'); ans.className = 'answer'; area.appendChild(ans);
+  const bank = document.createElement('div'); bank.className = 'bank'; area.appendChild(bank);
+  const picked = [];
+  q.tiles.forEach((t, idx) => { const b = document.createElement('button'); b.className = 'tile'; b.textContent = t; b.dataset.k = idx; bank.appendChild(b); });
+  if (q.audio) auto(q.s.en);
+  let checked = false;
+  const sync = () => { ans.innerHTML = ''; picked.forEach(k => { const b = document.createElement('button'); b.className = 'tile'; b.textContent = q.tiles[k]; b.dataset.k = k; b.dataset.in = 1; ans.appendChild(b); }); bank.querySelectorAll('.tile').forEach(b => b.classList.toggle('used', picked.includes(+b.dataset.k))); };
+  area.addEventListener('click', e => {
+    if (checked) return; const b = e.target.closest('.tile'); if (!b) return; const k = +b.dataset.k; C.Sound.play('flip');
+    if (b.dataset.in) picked.splice(picked.indexOf(k), 1); else if (!picked.includes(k)) { picked.push(k); speak(q.tiles[k]); }
+    sync();
+  });
+  nextBtn('KONTROL ET', () => {
+    if (checked || !picked.length) return; checked = true;
+    const ok = norm(picked.map(k => q.tiles[k]).join(' ')) === norm(q.s.en);
+    L.first.total += q.retried ? 0 : 1; if (ok && !q.retried) L.first.ok++;
+    verdict(q, ok, q.s.en + '  —  ' + q.s.tr); speak(q.s.en);
+    ans.style.borderColor = ok ? '#4cc77a' : '#ff6b81';
+  });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !$('lesson').hidden && document.activeElement.tagName !== 'INPUT' && !$('goBtn').hidden) $('goBtn').click(); });
+
+showHome();
+C.Presence.start('ingilizce');
+</script>
+</body>
+</html>

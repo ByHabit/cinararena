@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Çınar Arena · Özel Çınar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%8D%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#04060b;color:#e8eefc;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(4,6,11,.55),rgba(4,6,11,.88));z-index:10;padding:16px}
+  .overlay[hidden]{display:none}
+  .card{width:min(420px,100%);background:rgba(14,20,36,.92);border:1px solid rgba(120,160,255,.25);border-radius:18px;padding:26px 24px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(60,120,255,.12)}
+  .clogo{height:92px;width:auto;display:block;margin:-6px auto 4px;filter:drop-shadow(0 0 14px rgba(230,170,50,.35))}
+  h1{margin:0 0 4px;font-size:34px;background:linear-gradient(90deg,#f6d77a,#d9a032,#f6d77a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:0 0 18px;color:#8ea0c4;font-size:13px}
+  input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #2b3a63;background:#0a1020;color:#fff;font-size:17px;text-align:center;outline:none;user-select:text;-webkit-user-select:text}
+  input:focus{border-color:#4cc9f0;box-shadow:0 0 0 3px rgba(76,201,240,.18)}
+  button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;color:#04101a;background:linear-gradient(90deg,#f6d77a,#d9a032)}
+  button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:default}
+  button.ghost{background:transparent;color:#9db4e6;border:1px solid #2b3a63;font-size:14px;font-weight:600}
+  #status{min-height:20px;margin-top:12px;font-size:13px;color:#ffd60a}
+  .help{margin-top:12px;font-size:12px;line-height:1.55;color:#7d8fb5;text-align:left;border-top:1px solid #1d2a4a;padding-top:12px}
+  .help b{color:#b9c8ee}
+  .dead{font-size:26px;font-weight:800;color:#ff6b81;margin-bottom:4px}
+  #deadInfo{color:#b9c8ee;font-size:14px;margin-bottom:14px}
+  #deadBox{margin-bottom:6px}
+  #deadBox[hidden]{display:none}
+  .hud{position:fixed;z-index:5;pointer-events:none;font-size:13px}
+  #lb{top:12px;right:12px;min-width:170px;background:rgba(8,12,24,.62);border:1px solid rgba(120,160,255,.2);border-radius:12px;padding:8px 12px}
+  #lb h3{margin:0 0 6px;font-size:12px;letter-spacing:.12em;color:#7fb2ff}
+  #lb ol{margin:0;padding:0 0 0 18px}
+  #lb li{display:list-item;margin:2px 0;color:#c8d4f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+  #lb li b{float:right;margin-left:10px;color:#fff;font-weight:700}
+  #lb li.me{color:#ffd60a}
+  #info{top:12px;left:12px;background:rgba(8,12,24,.62);border:1px solid rgba(120,160,255,.2);border-radius:12px;padding:8px 12px;line-height:1.5;color:#c8d4f2}
+  #info small{color:#8ea0c4}
+  #feed{top:12px;left:50%;transform:translateX(-50%);text-align:center;width:min(420px,60vw)}
+  #feed div{margin:3px 0;padding:4px 10px;border-radius:10px;background:rgba(8,12,24,.6);color:#c8d4f2;font-size:13px;animation:fi .25s}
+  #feed b{color:#ffd60a}#feed i{color:#ff6b81;font-style:normal}
+  @keyframes fi{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+  #chat{left:14px;bottom:66px;width:min(340px,72vw)}
+  #chatLog div{margin:3px 0;padding:4px 10px;border-radius:10px;background:rgba(8,12,24,.6);color:#d6e0f7;font-size:13px;word-break:break-word;animation:fi .25s}
+  #chatLog b{color:#f6d77a}#chatLog div.sys{color:#8ea0c4;font-style:italic}
+  #chat input{pointer-events:auto;margin-top:6px;padding:9px 12px;font-size:14px;text-align:left;border-radius:10px}
+  #chatBtn{display:none;position:fixed;left:14px;bottom:120px;width:46px;height:46px;margin:0;padding:0;border-radius:50%;font-size:22px;z-index:6;background:rgba(8,12,24,.75);border:1px solid rgba(246,215,122,.6);color:#fff}
+  @media (pointer:coarse){#chatBtn{display:block}}
+  #score{bottom:14px;left:14px;font-size:15px;background:rgba(8,12,24,.62);border:1px solid rgba(120,160,255,.2);border-radius:12px;padding:8px 14px;color:#c8d4f2}
+  #score b{font-size:22px;color:#fff;margin:0 8px 0 4px}
+  #boostBtn{display:none;position:fixed;right:22px;bottom:150px;width:84px;height:84px;border-radius:50%;margin:0;padding:0;font-size:34px;z-index:6;background:rgba(255,214,10,.25);border:2px solid rgba(255,214,10,.7);color:#fff;touch-action:none}
+  @media (pointer:coarse){#boostBtn{display:block}#lb{min-width:130px;font-size:11px}#info{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud" id="info" hidden></div>
+<div class="hud" id="lb" hidden><h3>LİDERLER</h3><ol id="lbList"></ol></div>
+<div class="hud" id="feed"></div>
+<div class="hud" id="chat" hidden><div id="chatLog"></div><input id="chatIn" maxlength="120" placeholder="Mesaj yaz… (Enter ile gönder)" autocomplete="off" hidden></div>
+<button id="chatBtn" hidden>💬</button>
+<div class="hud" id="score" hidden>Uzunluk<b id="scoreVal">0</b><span id="rankVal"></span><span id="killVal" style="margin-left:10px"></span></div>
+<button id="boostBtn" hidden>⚡</button>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <img class="clogo" alt="Özel Çınar" src="data:image/png;base64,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">
+    <h1 id="gameTitle">Çınar Arena</h1>
+    <p class="sub">Özel Çınar Özel Eğitim ve Rehabilitasyon Merkezi personeli için mola oyunu<br>Aynı linkten girenler aynı arenada buluşur</p>
+    <div id="deadBox" hidden>
+      <div class="dead">💥 Yandın!</div>
+      <div id="deadInfo"></div>
+    </div>
+    <input id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" spellcheck="false">
+    <button id="playBtn">▶ OYNA</button>
+    <button id="soloBtn" class="ghost">Tek başıma oyna (botlarla)</button>
+    <div id="status"></div>
+    <a id="homeLink" href="index.html" style="display:block;margin-top:10px;color:#9db4e6;font-size:13px;text-decoration:none">← Ana menüye dön</a>
+    <div class="help">
+      <b>Fare</b> ile yön ver · <b>Sol tık / Boşluk</b> ile hızlan (hızlanırken kısalırsın)<br>
+      Renkli noktaları ye, büyü. Başka yılanların <b>gövdesine</b> çarparsan ya da <b>kırmızı sınıra</b> değersen yanarsın.<br>
+      Bir yılanı kendi gövdene çarptırırsan yediği yemler sana kalır.<br>
+      <span id="roomInfo"></span>
+    </div>
+  </div>
+</div>
+
+<script src="cinar.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   ÇINAR ARENA · Özel Çınar  (tek dosya, sunucusuz çok oyunculu)
+   - Odayı ilk açan kişi "sunucu" olur (tarayıcısında oyunu simüle eder)
+   - Diğerleri WebRTC (PeerJS) ile ona bağlanır
+   - Sunucu sekmesi kapanırsa kalanlardan biri otomatik yeni sunucu olur
+   ===================================================================== */
+
+/* ---------------- AYARLAR ---------------- */
+const R = 2400;              // arena yarıçapı
+const DT = 1 / 30;           // simülasyon adımı
+const CELL = 80;             // çarpışma ızgarası
+const SPACING = 6;           // gövde parçaları arası
+const BASE_SPEED = 135, BOOST_SPEED = 270, TURN = 4.4;
+const BOOST_COST = 7, MIN_BOOST = 12;
+const FOOD_TARGET = 520;
+const BOT_MIN = 3, FILL_TO = 8;   // en az 3 bot; toplam ~8 yılana tamamla
+const MAX_PLAYERS = 24;
+const SKINS = [
+  ['#ff4d6d', '#ff8fa3'], ['#4cc9f0', '#4895ef'], ['#80ed99', '#38b000'], ['#ffd60a', '#ff9e00'],
+  ['#c77dff', '#9d4edd'], ['#ff7b00', '#ffb347'], ['#00f5d4', '#00bbf9'], ['#f15bb5', '#fee440'],
+  ['#e5e5e5', '#8d99ae'], ['#06d6a0', '#118ab2']
+];
+const SKIN_COUNT = SKINS.length;
+const FOOD_COL = SKINS.map(s => s[0]);
+const BOT_NAMES = ['Kobra', 'Fırtına', 'Tekir', 'Yıldırım', 'Sivri', 'Pamuk', 'Çılgın', 'Sessiz', 'Gölge', 'Şimşek',
+  'Karabaş', 'Boncuk', 'Paşa', 'Zeybek', 'Tilki', 'Aslan', 'Pars', 'Kuzgun', 'Bulut', 'Fidan'];
+const segTarget = m => Math.floor(8 + m * 1.2);
+const radius = m => 7 + Math.min(10, Math.sqrt(m) * 0.5);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const LOOK = [45, 100, 170];
+const OFFS = [0, 0.45, -0.45, 0.9, -0.9, 1.5, -1.5, 2.3];
+
+/* ==== WORLD BEGIN ==== */
+class World {
+  constructor() {
+    this.snakes = new Map(); this.foods = []; this.nextId = 1; this.tick = 0;
+    this.events = []; this.feed = []; this.feedSeq = 0; this.humans = 1; this.grid = new Map(); this.lb = [];
+    while (this.foods.length < FOOD_TARGET) this.spawnAmbient();
+  }
+  spawnAmbient() {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (R - 60);
+    this.foods.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, v: Math.random() < 0.2 ? 2 : 1, c: (Math.random() * SKIN_COUNT) | 0 });
+  }
+  nearestSegDist(x, y) {
+    let best = 1e9;
+    for (const s of this.snakes.values()) {
+      for (let i = 0; i < s.sx.length; i += 4) {
+        const d = Math.hypot(s.sx[i] - x, s.sy[i] - y); if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+  addSnake(name, bot) {
+    const id = this.nextId++;
+    let x = 0, y = 0;
+    for (let t = 0; t < 12; t++) {
+      const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (R - 500);
+      x = Math.cos(a) * r; y = Math.sin(a) * r;
+      if (this.nearestSegDist(x, y) > 350) break;
+    }
+    const ang = Math.atan2(-y, -x) + (Math.random() - 0.5);
+    const sn = {
+      id, name, bot, c: (Math.random() * SKIN_COUNT) | 0, a: ang, ta: ang, want: false, boost: false,
+      mass: 10, dropAcc: 0, sx: [], sy: [], alive: true, think: 0, wander: ang, r: radius(10)
+    };
+    const n = segTarget(sn.mass);
+    for (let i = 0; i < n; i++) { sn.sx.push(x - Math.cos(ang) * i * SPACING); sn.sy.push(y - Math.sin(ang) * i * SPACING); }
+    this.snakes.set(id, sn);
+    return id;
+  }
+  setInput(id, a, b) {
+    const s = this.snakes.get(id); if (!s) return;
+    if (typeof a === 'number' && isFinite(a)) s.ta = a;
+    s.want = !!b;
+  }
+  removeSnake(id) { const s = this.snakes.get(id); if (s) this.kill(s, null, true); }
+  kill(sn, killer, silent) {
+    if (!sn.alive) return;
+    sn.alive = false; this.snakes.delete(sn.id);
+    const X = sn.sx, Y = sn.sy;
+    const pel = Math.min(120, Math.ceil(X.length / 2)), step = X.length / pel;
+    const per = Math.max(1, (sn.mass * 0.85) / pel);
+    for (let j = 0; j < pel; j++) {
+      const i = Math.floor(j * step);
+      this.foods.push({ x: X[i] + rnd(-8, 8), y: Y[i] + rnd(-8, 8), v: per, c: sn.c });
+    }
+    if (!silent) {
+      if (killer) killer.kills = (killer.kills || 0) + 1;
+      this.feed.push({ q: ++this.feedSeq, k: killer ? killer.name : '', v: sn.name });
+      if (this.feed.length > 6) this.feed.shift();
+    }
+    if (!silent) this.events.push({ id: sn.id, score: Math.floor(sn.mass), by: killer ? killer.name : '', bot: sn.bot });
+  }
+  buildGrid() {
+    const g = this.grid; g.clear();
+    for (const sn of this.snakes.values()) {
+      const X = sn.sx, Y = sn.sy;
+      for (let i = 0; i < X.length; i++) {
+        const key = ((X[i] / CELL + 64) | 0) * 256 + ((Y[i] / CELL + 64) | 0);
+        let c = g.get(key); if (!c) { c = []; g.set(key, c); }
+        c.push(sn, i);
+      }
+    }
+  }
+  danger(sn, ang) {
+    const hx = sn.sx[0], hy = sn.sy[0], ca = Math.cos(ang), sa = Math.sin(ang);
+    let d = 0;
+    for (let li = 0; li < LOOK.length; li++) {
+      const L = LOOK[li], px = hx + ca * L, py = hy + sa * L;
+      if (px * px + py * py > (R - 70) * (R - 70)) { d += 3; continue; }
+      const cx = (px / CELL + 64) | 0, cy = (py / CELL + 64) | 0;
+      let hit = false;
+      for (let ox = -1; ox <= 1 && !hit; ox++) for (let oy = -1; oy <= 1 && !hit; oy++) {
+        const c = this.grid.get((cx + ox) * 256 + cy + oy); if (!c) continue;
+        for (let k = 0; k < c.length; k += 2) {
+          const o = c[k]; if (o === sn) continue;
+          const i = c[k + 1], dx = o.sx[i] - px, dy = o.sy[i] - py, rr = (sn.r + o.r) * 0.9 + 12;
+          if (dx * dx + dy * dy < rr * rr) { hit = true; break; }
+        }
+      }
+      if (hit) d += L < 100 ? 3 : 1;
+    }
+    return d;
+  }
+  botThink(sn) {
+    const hx = sn.sx[0], hy = sn.sy[0];
+    let desired = sn.wander, boost = false;
+    let bs = 1e12, bf = null;
+    for (let i = 0; i < this.foods.length; i++) {
+      const f = this.foods[i], dx = f.x - hx, dy = f.y - hy, d2 = dx * dx + dy * dy;
+      if (d2 > 250000) continue;
+      const s = d2 / (f.v + 0.3); if (s < bs) { bs = s; bf = f; }
+    }
+    if (bf) desired = Math.atan2(bf.y - hy, bf.x - hx);
+    else { sn.wander += (Math.random() - 0.5) * 0.8; desired = sn.wander; }
+    if (sn.mass > 20) {
+      for (const o of this.snakes.values()) {
+        if (o === sn || o.mass > sn.mass * 0.7) continue;
+        const dx = o.sx[0] - hx, dy = o.sy[0] - hy, d = Math.hypot(dx, dy);
+        if (d < 420) {
+          const ax = o.sx[0] + Math.cos(o.a) * d * 0.6, ay = o.sy[0] + Math.sin(o.a) * d * 0.6;
+          desired = Math.atan2(ay - hy, ax - hx);
+          boost = d < 300 && sn.mass > 40;
+          break;
+        }
+      }
+    }
+    if (hx * hx + hy * hy > (R - 380) * (R - 380)) { desired = Math.atan2(-hy, -hx); boost = false; sn.wander = desired; }
+    let bestA = desired, bestS = 1e9;
+    for (let i = 0; i < OFFS.length; i++) {
+      const s = this.danger(sn, desired + OFFS[i]) * 100 + Math.abs(OFFS[i]);
+      if (s < bestS) { bestS = s; bestA = desired + OFFS[i]; }
+      if (s < 3) break;
+    }
+    sn.ta = bestA; sn.want = boost && bestS < 100;
+  }
+  step() {
+    const dt = DT; this.tick++;
+    for (const sn of this.snakes.values()) {
+      let d = sn.ta - sn.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const mt = TURN * dt / (1 + sn.mass * 0.002);
+      sn.a += Math.abs(d) < mt ? d : Math.sign(d) * mt;
+      const boosting = sn.want && sn.mass >= MIN_BOOST; sn.boost = boosting;
+      const sp = boosting ? BOOST_SPEED : BASE_SPEED, X = sn.sx, Y = sn.sy;
+      X[0] += Math.cos(sn.a) * sp * dt; Y[0] += Math.sin(sn.a) * sp * dt;
+      for (let i = 1; i < X.length; i++) {
+        const dx = X[i - 1] - X[i], dy = Y[i - 1] - Y[i], dd = Math.hypot(dx, dy);
+        if (dd > SPACING) { const k = (dd - SPACING) / dd; X[i] += dx * k; Y[i] += dy * k; }
+      }
+      if (boosting) {
+        sn.dropAcc += BOOST_COST * dt;
+        if (sn.dropAcc >= 1) {
+          sn.dropAcc -= 1; sn.mass -= 1;
+          const L = X.length - 1;
+          this.foods.push({ x: X[L] + rnd(-4, 4), y: Y[L] + rnd(-4, 4), v: 1, c: sn.c });
+        }
+      }
+      const want = segTarget(sn.mass);
+      while (X.length < want) { X.push(X[X.length - 1]); Y.push(Y[Y.length - 1]); }
+      while (X.length > want && X.length > 8) { X.pop(); Y.pop(); }
+      sn.r = radius(sn.mass);
+    }
+    this.buildGrid();
+    // çarpışmalar
+    const dead = [];
+    for (const sn of this.snakes.values()) {
+      const hx = sn.sx[0], hy = sn.sy[0];
+      if (hx * hx + hy * hy > (R - sn.r * 0.5) * (R - sn.r * 0.5)) { dead.push([sn, null]); continue; }
+      const cx = (hx / CELL + 64) | 0, cy = (hy / CELL + 64) | 0;
+      let killer = null;
+      outer:
+      for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+        const c = this.grid.get((cx + ox) * 256 + cy + oy); if (!c) continue;
+        for (let k = 0; k < c.length; k += 2) {
+          const o = c[k]; if (o === sn) continue;
+          const i = c[k + 1]; if (i < 2) continue;
+          const dx = o.sx[i] - hx, dy = o.sy[i] - hy, rr = (sn.r + o.r) * 0.72;
+          if (dx * dx + dy * dy < rr * rr) { killer = o; break outer; }
+        }
+      }
+      if (killer) dead.push([sn, killer]);
+    }
+    for (const [sn, k] of dead) this.kill(sn, k, false);
+    // yem yeme
+    for (const sn of this.snakes.values()) {
+      const hx = sn.sx[0], hy = sn.sy[0], er = sn.r + 12, er2 = er * er;
+      for (let i = this.foods.length - 1; i >= 0; i--) {
+        const f = this.foods[i], dx = f.x - hx, dy = f.y - hy;
+        if (dx * dx + dy * dy < er2 * (f.v > 2 ? 1.6 : 1)) {
+          sn.mass += f.v;
+          const last = this.foods.pop(); if (i < this.foods.length) this.foods[i] = last;
+        }
+      }
+    }
+    // botlar
+    for (const sn of this.snakes.values()) {
+      if (!sn.bot) continue;
+      if (--sn.think <= 0) { this.botThink(sn); sn.think = 3 + ((Math.random() * 3) | 0); }
+    }
+    // düzenleme
+    for (let i = 0; i < 4 && this.foods.length < FOOD_TARGET; i++) this.spawnAmbient();
+    if (this.foods.length > 1800) this.foods.splice(0, this.foods.length - 1500);
+    if (this.tick % 30 === 0) this.balanceBots();
+    if (this.tick % 10 === 0) {
+      this.lb = [...this.snakes.values()].sort((a, b) => b.mass - a.mass).slice(0, 8)
+        .map(s => [s.id, s.name, Math.floor(s.mass)]);
+    }
+  }
+  balanceBots() {
+    const bots = [...this.snakes.values()].filter(s => s.bot);
+    const want = Math.max(BOT_MIN, FILL_TO - this.humans);
+    if (bots.length < want) {
+      const used = new Set([...this.snakes.values()].map(s => s.name));
+      let nm = BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0];
+      for (let i = 0; i < 6 && used.has(nm); i++) nm = BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0];
+      this.addSnake(nm, true);
+    } else if (bots.length > want) {
+      bots.sort((a, b) => a.mass - b.mass);
+      this.kill(bots[0], null, true);
+    }
+  }
+  snakeSnap() {
+    const sn = []; let bc = 0;
+    for (const s of this.snakes.values()) {
+      const X = s.sx, Y = s.sy, p = [];
+      for (let i = 0; i < X.length; i += 2) p.push(Math.round(X[i]), Math.round(Y[i]));
+      if (s.bot) bc++;
+      sn.push({ i: s.id, n: s.name, c: s.c, m: Math.floor(s.mass), b: s.boost ? 1 : 0, k: s.kills || 0, p });
+    }
+    return { sn, bc };
+  }
+  foodSnap(vx, vy) {
+    const f = [], vr = 1000 * 1000;
+    for (const o of this.foods) {
+      const dx = o.x - vx, dy = o.y - vy;
+      if (dx * dx + dy * dy < vr) f.push(Math.round(o.x), Math.round(o.y), Math.round(o.v * 10), o.c);
+    }
+    return f;
+  }
+}
+/* ==== WORLD END ==== */
+
+/* ---------------- DURUM ---------------- */
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const qs = new URLSearchParams(location.search);
+const ROOM = (qs.get('oda') || 'cinar').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'cinar';
+const HOST_ID = 'ozelcinar-arena-v1-' + ROOM;
+const App = {
+  name: '', role: null, world: null, peer: null, conn: null, peers: new Map(), sid: 0, retries: 0,
+  myId: null, state: 'menu', snaps: [], view: { x: 0, y: 0 }, angle: 0,
+  boostMouse: false, boostKey: false, boostTouch: false, worker: null, timer: null,
+  acc: 0, lastTick: 0, tickNo: 0, lastSend: 0, lastLb: [], lastScore: 0
+};
+const cam = { x: 0, y: 0, zoom: 1 };
+let dpr = 1, lastHud = 0;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Oyuncu';
+
+/* ---------------- MENÜ ---------------- */
+function setStatus(t) { $('status').textContent = t || ''; }
+function showMenu(dead, info) {
+  $('menu').hidden = false;
+  $('deadBox').hidden = !dead;
+  if (dead) $('deadInfo').innerHTML = info || '';
+  const connected = !!App.role;
+  $('playBtn').textContent = dead ? '↻ TEKRAR OYNA' : '▶ OYNA';
+  $('soloBtn').hidden = connected;
+  $('playBtn').disabled = App.state === 'connecting';
+  $('soloBtn').disabled = App.state === 'connecting';
+  ['info', 'lb', 'score', 'chat', 'chatBtn'].forEach(i => $(i).hidden = !connected);
+}
+function hideMenu() { $('menu').hidden = true; setStatus(''); }
+$('roomInfo').innerHTML = 'Oda: <b>' + esc(ROOM) + '</b> &nbsp;(<b>?oda=ekibinadi</b> ile ayrı oda açabilirsiniz)';
+try { $('nameIn').value = localStorage.getItem('cinar-arena-name') || ''; } catch (e) { }
+
+$('playBtn').onclick = () => {
+  App.name = cleanName($('nameIn').value); $('nameIn').value = App.name;
+  try { localStorage.setItem('cinar-arena-name', App.name); } catch (e) { }
+  if (App.role === 'host') { localJoin(); }
+  else if (App.role === 'client' && App.conn && App.conn.open) { App.conn.send({ t: 'j', n: App.name }); }
+  else { App.retries = 0; startOnline(); }
+};
+$('soloBtn').onclick = () => {
+  App.name = cleanName($('nameIn').value); $('nameIn').value = App.name;
+  try { localStorage.setItem('cinar-arena-name', App.name); } catch (e) { }
+  startSolo();
+};
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('playBtn').click(); e.stopPropagation(); });
+
+/* ---------------- SOHBET ---------------- */
+const chatIn = $('chatIn');
+function cleanMsg(t) { return String(t || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 120); }
+function addChat(n, m) {
+  Cinar.Sound.play(n ? 'chat' : 'join');
+  const d = document.createElement('div');
+  if (n) d.innerHTML = '<b>' + esc(n) + ':</b> ' + esc(m); else { d.className = 'sys'; d.textContent = m; }
+  const log = $('chatLog'); log.appendChild(d);
+  while (log.children.length > 7) log.removeChild(log.firstChild);
+  setTimeout(() => d.remove(), 20000);
+}
+function hostChat(n, m) {
+  addChat(n, m);
+  for (const p of App.peers.values()) if (p.conn.open) { try { p.conn.send({ t: 'c', n, m }); } catch (e) { } }
+}
+function sendChat(text) {
+  const m = cleanMsg(text); if (!m) return;
+  if (App.role === 'host') hostChat(App.name, m);
+  else if (App.role === 'client' && App.conn && App.conn.open) App.conn.send({ t: 'c', m });
+}
+function openChat() {
+  if (!App.role || !$('menu').hidden) return;
+  chatIn.hidden = false; chatIn.focus();
+}
+function closeChat() { chatIn.value = ''; chatIn.hidden = true; chatIn.blur(); }
+chatIn.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { sendChat(chatIn.value); closeChat(); }
+  else if (e.key === 'Escape') closeChat();
+});
+addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'INPUT') { openChat(); e.preventDefault(); } });
+$('chatBtn').addEventListener('click', () => { if (chatIn.hidden) openChat(); else { sendChat(chatIn.value); closeChat(); } });
+
+/* ---------------- AĞ ---------------- */
+function peerOpts() {
+  const o = { debug: 0 };
+  if (qs.get('peerhost')) {
+    o.host = qs.get('peerhost'); o.port = +qs.get('peerport') || 9000;
+    o.path = qs.get('peerpath') || '/'; o.secure = qs.get('peersecure') === '1';
+  }
+  return o;
+}
+function loadScript(url) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = url;
+    s.onload = () => res(); s.onerror = () => rej(new Error('load'));
+    document.head.appendChild(s);
+  });
+}
+async function loadPeerLib() {
+  if (window.Peer) return;
+  const urls = [qs.get('peerlib'), 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'].filter(Boolean);
+  for (const u of urls) { try { await loadScript(u); if (window.Peer) return; } catch (e) { } }
+  throw new Error('peerjs');
+}
+function stopTicker() {
+  if (App.worker) { try { App.worker.terminate(); } catch (e) { } App.worker = null; }
+  if (App.timer) { clearInterval(App.timer); App.timer = null; }
+}
+function startTicker(fn) {
+  stopTicker();
+  App.lastTick = performance.now(); App.acc = 0;
+  try {
+    // Web Worker zamanlayıcı: sekme arka plana geçse bile oyun yavaşlamaz
+    const url = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},33)'], { type: 'text/javascript' }));
+    App.worker = new Worker(url); App.worker.onmessage = () => fn();
+  } catch (e) { App.timer = setInterval(fn, 33); }
+}
+function teardownNet() {
+  feedSeen.clear(); $('chatLog').innerHTML = '';
+  App.sid++; stopTicker();
+  for (const p of App.peers.values()) { try { p.conn.close(); } catch (e) { } }
+  App.peers.clear();
+  if (App.conn) { try { App.conn.close(); } catch (e) { } App.conn = null; }
+  if (App.peer) { try { App.peer.destroy(); } catch (e) { } App.peer = null; }
+  App.role = null; App.world = null; App.myId = null; App.snaps = [];
+}
+function scheduleRetry(msg) {
+  const sid = App.sid;
+  if (++App.retries > 12) {
+    App.state = 'menu'; teardownNet(); showMenu(false);
+    setStatus('Bağlanılamadı. Ağ WebRTC/PeerJS\'i engelliyor olabilir. Tek başına oynayabilirsin.');
+    return;
+  }
+  App.state = 'connecting'; showMenu(false); setStatus(msg || 'Yeniden bağlanılıyor…');
+  setTimeout(() => { if (sid === App.sid || !App.role) startOnline(); }, 600 + Math.random() * 1200);
+}
+async function startOnline() {
+  teardownNet(); const sid = App.sid;
+  App.state = 'connecting'; showMenu(false); setStatus('Bağlanılıyor…');
+  try { await loadPeerLib(); } catch (e) {
+    if (sid !== App.sid) return;
+    App.state = 'menu'; showMenu(false);
+    setStatus('Çok oyunculu kütüphane yüklenemedi (ağ engeli olabilir). Tek başına oynayabilirsin.');
+    return;
+  }
+  if (sid !== App.sid) return;
+  tryHost(sid);
+}
+function tryHost(sid) {
+  let peer;
+  try { peer = new Peer(HOST_ID, peerOpts()); } catch (e) { scheduleRetry('Bağlantı kurulamadı…'); return; }
+  App.peer = peer;
+  peer.on('open', () => { if (sid === App.sid) becomeHost(); });
+  peer.on('connection', conn => hostAccept(conn, sid));
+  peer.on('disconnected', () => { if (sid === App.sid) { try { peer.reconnect(); } catch (e) { } } });
+  peer.on('error', err => {
+    if (sid !== App.sid) return;
+    if (err.type === 'unavailable-id') {
+      try { peer.destroy(); } catch (e) { } App.peer = null; connectClient(sid);
+    } else if (!App.role && ['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
+      scheduleRetry('Eşleşme sunucusuna ulaşılamıyor… tekrar deneniyor');
+    } else console.warn('peer', err);
+  });
+}
+function connectClient(sid) {
+  let peer;
+  try { peer = new Peer(peerOpts()); } catch (e) { scheduleRetry(); return; }
+  App.peer = peer;
+  peer.on('open', () => {
+    if (sid !== App.sid) return;
+    const conn = peer.connect(HOST_ID, { reliable: true }); App.conn = conn;
+    setStatus('Odaya bağlanılıyor…');
+    const to = setTimeout(() => { if (sid === App.sid && !conn.open) scheduleRetry('Odaya ulaşılamadı, tekrar deneniyor…'); }, 9000);
+    conn.on('open', () => {
+      clearTimeout(to); if (sid !== App.sid) return;
+      App.role = 'client'; App.retries = 0;
+      conn.send({ t: 'j', n: App.name });
+    });
+    conn.on('data', m => { if (sid === App.sid) onHostMsg(m); });
+    conn.on('close', () => { clearTimeout(to); if (sid === App.sid) hostLost(); });
+    conn.on('error', () => { clearTimeout(to); if (sid === App.sid) hostLost(); });
+  });
+  peer.on('error', err => {
+    if (sid !== App.sid) return;
+    if (err.type === 'peer-unavailable') scheduleRetry('Sunucu bulunamadı, tekrar deneniyor…');
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) scheduleRetry('Eşleşme sunucusuna ulaşılamıyor…');
+    else console.warn('peer', err);
+  });
+}
+function hostLost() {
+  teardownNet();
+  scheduleRetry('Sunucu bağlantısı koptu, yeniden bağlanılıyor…');
+}
+function onHostMsg(m) {
+  if (!m) return;
+  if (m.t === 's') pushSnap(m);
+  else if (m.t === 'h') { App.myId = m.id; App.state = 'playing'; App.retries = 0; hideMenu(); showHudForRole(); }
+  else if (m.t === 'd') onDead(m.s, m.by);
+  else if (m.t === 'c') addChat(m.n, cleanMsg(m.m));
+}
+function showHudForRole() { ['info', 'lb', 'score', 'chat', 'chatBtn'].forEach(i => $(i).hidden = false); }
+
+/* ---- sunucu (host) tarafı ---- */
+function becomeHost() {
+  App.role = 'host'; App.retries = 0; App.world = new World(); App.peers = new Map(); App.tickNo = 0;
+  startTicker(hostTick); localJoin();
+}
+function startSolo() {
+  teardownNet(); App.role = 'host'; App.world = new World(); App.tickNo = 0; App.sid++;
+  startTicker(hostTick); localJoin();
+}
+function localJoin() {
+  if (!App.world) return;
+  const cur = App.world.snakes.get(App.myId);
+  if (cur && cur.alive) return;
+  App.myId = App.world.addSnake(App.name, false);
+  App.state = 'playing'; hideMenu(); showHudForRole();
+}
+function hostAccept(conn, sid) {
+  if (sid !== App.sid) return;
+  if (App.peers.size >= MAX_PLAYERS) { conn.on('open', () => conn.close()); return; }
+  const pl = { conn, snakeId: null, view: { x: 0, y: 0 } };
+  App.peers.set(conn.peer, pl);
+  conn.on('data', m => {
+    if (!m || !App.world) return;
+    if (m.t === 'j') {
+      const cur = App.world.snakes.get(pl.snakeId);
+      if (cur && cur.alive) return;
+      if (!pl.name) { pl.name = cleanName(m.n); hostChat('', pl.name + ' arenaya katıldı 👋'); }
+      pl.snakeId = App.world.addSnake(pl.name, false);
+      conn.send({ t: 'h', id: pl.snakeId });
+    } else if (m.t === 'c') {
+      const now = Date.now(), txt = cleanMsg(m.m);
+      if (!pl.name || !txt || now - (pl.lastChat || 0) < 800) return;
+      pl.lastChat = now; hostChat(pl.name, txt);
+    } else if (m.t === 'i') {
+      if (pl.snakeId != null) App.world.setInput(pl.snakeId, +m.a, m.b);
+    }
+  });
+  const gone = () => {
+    if (App.peers.get(conn.peer) !== pl) return;
+    App.peers.delete(conn.peer);
+    if (pl.name) hostChat('', pl.name + ' ayrıldı');
+    if (App.world && pl.snakeId != null) App.world.removeSnake(pl.snakeId);
+  };
+  conn.on('close', gone); conn.on('error', gone);
+}
+function hostTick() {
+  const w = App.world; if (!w) return;
+  const now = performance.now();
+  App.acc += Math.min(now - App.lastTick, 200); App.lastTick = now;
+  w.humans = App.peers.size + 1;
+  let steps = 0;
+  while (App.acc >= DT * 1000 && steps < 6) { w.step(); App.acc -= DT * 1000; steps++; }
+  if (!steps) return;
+  App.tickNo++;
+  for (const ev of w.events) {
+    if (ev.id === App.myId) { onDead(ev.score, ev.by); continue; }
+    for (const p of App.peers.values()) if (p.snakeId === ev.id && p.conn.open) p.conn.send({ t: 'd', s: ev.score, by: ev.by });
+  }
+  w.events.length = 0;
+  const me = w.snakes.get(App.myId); if (me) { App.view.x = me.sx[0]; App.view.y = me.sy[0]; }
+  const base = w.snakeSnap();
+  const mk = (vx, vy) => ({ t: 's', sn: base.sn, bc: base.bc, hc: w.humans, lb: w.lb, kf: w.feed.map(e => [e.q, e.k, e.v]), f: w.foodSnap(vx, vy) });
+  pushSnap(mk(App.view.x, App.view.y));
+  if (App.tickNo % 2 === 0) {
+    for (const p of App.peers.values()) {
+      if (!p.conn.open) continue;
+      const s = w.snakes.get(p.snakeId); if (s) { p.view.x = s.sx[0]; p.view.y = s.sy[0]; }
+      try { p.conn.send(mk(p.view.x, p.view.y)); } catch (e) { }
+    }
+  }
+}
+function pushSnap(m) {
+  m.at = performance.now();
+  m.map = new Map(); for (const s of m.sn) m.map.set(s.i, s);
+  App.snaps.push(m); if (App.snaps.length > 8) App.snaps.shift();
+}
+function onDead(score, by) {
+  if (App.state === 'dead') return;
+  App.state = 'dead'; App.lastScore = score; Cinar.Sound.play('die');
+  const info = 'Uzunluğun: <b>' + score + '</b>' + (by ? '<br>Seni yok eden: <b>' + esc(by) + '</b>' : '<br>Sınıra çarptın!');
+  setTimeout(() => { if (App.state === 'dead') showMenu(true, info); }, 700);
+}
+
+/* ---------------- GİRDİ ---------------- */
+addEventListener('mousemove', e => { App.angle = Math.atan2(e.clientY - innerHeight / 2, e.clientX - innerWidth / 2); });
+canvas.addEventListener('mousedown', e => { if (e.button === 0) App.boostMouse = true; });
+addEventListener('mouseup', () => { App.boostMouse = false; });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space' || e.key === 'Shift') { App.boostKey = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { if (e.code === 'Space' || e.key === 'Shift') App.boostKey = false; });
+/* Dokunmatik: ekranın herhangi bir yerine bas, parmağını sürükle.
+   Parmağın bastığı nokta merkez olur; parmak merkezden uzaklaşırsa merkez parmağı takip eder,
+   böylece yön değiştirmek için sadece parmağı ters yöne kaydırmak yeter. */
+const JOY_R = 36, JOY_DEAD = 5;
+App.joy = null;
+function joyFind(list) { for (const t of list) if (App.joy && t.identifier === App.joy.id) return t; return null; }
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (App.joy) return;
+  const t = e.changedTouches[0]; if (!t) return;
+  App.joy = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY };
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = joyFind(e.changedTouches), j = App.joy; if (!t) return;
+  j.x = t.clientX; j.y = t.clientY;
+  let dx = j.x - j.ox, dy = j.y - j.oy; const d = Math.hypot(dx, dy);
+  if (d > JOY_R) { const k = (d - JOY_R) / d; j.ox += dx * k; j.oy += dy * k; dx = j.x - j.ox; dy = j.y - j.oy; }
+  if (d > JOY_DEAD) App.angle = Math.atan2(dy, dx);
+}, { passive: false });
+const joyEnd = e => { e.preventDefault(); if (joyFind(e.changedTouches)) App.joy = null; };
+canvas.addEventListener('touchend', joyEnd, { passive: false });
+canvas.addEventListener('touchcancel', joyEnd, { passive: false });
+const bb = $('boostBtn');
+bb.addEventListener('touchstart', e => { App.boostTouch = true; e.preventDefault(); }, { passive: false });
+bb.addEventListener('touchend', e => { App.boostTouch = false; e.preventDefault(); }, { passive: false });
+bb.addEventListener('touchcancel', () => { App.boostTouch = false; });
+addEventListener('blur', () => { App.boostKey = App.boostMouse = App.boostTouch = false; });
+
+function pushInput(now) {
+  if (App.state !== 'playing') return;
+  const b = (App.boostMouse || App.boostKey || App.boostTouch) ? 1 : 0;
+  if (App.role === 'host') { if (App.world) App.world.setInput(App.myId, App.angle, b); }
+  else if (App.role === 'client' && App.conn && App.conn.open && now - App.lastSend > 45) {
+    App.lastSend = now;
+    App.conn.send({ t: 'i', a: Math.round(App.angle * 1000) / 1000, b });
+  }
+}
+
+/* ---------------- ÇİZİM ---------------- */
+function resize() {
+  dpr = Math.min(2, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
+}
+function getRenderState(now) {
+  const S = App.snaps; if (!S.length) return null;
+  const delay = App.role === 'host' ? 45 : 130, tt = now - delay;
+  let s0 = S[0], s1 = S[0];
+  for (let i = S.length - 1; i >= 0; i--) { if (S[i].at <= tt) { s0 = S[i]; s1 = S[i + 1] || S[i]; break; } }
+  const al = s0 === s1 ? 1 : Math.max(0, Math.min(1, (tt - s0.at) / (s1.at - s0.at)));
+  const snakes = [];
+  for (const b of s1.sn) {
+    const a = s0.map.get(b.i), p1 = b.p, n = p1.length, pts = new Float32Array(n);
+    if (a && s0 !== s1) {
+      const p0 = a.p, m = Math.min(p0.length, n);
+      for (let k = 0; k < m; k++) pts[k] = p0[k] + (p1[k] - p0[k]) * al;
+      for (let k = m; k < n; k++) pts[k] = p1[k];
+    } else for (let k = 0; k < n; k++) pts[k] = p1[k];
+    snakes.push({ i: b.i, n: b.n, c: b.c, m: b.m, b: b.b, k: b.k || 0, pts });
+  }
+  const f = s1.f;
+  return { snakes, foods: f, kf: s1.kf || [], lb: s1.lb || [], hc: s1.hc || 0, bc: s1.bc || 0 };
+}
+
+function drawSnake(s, scale, vx0, vy0, vx1, vy1, isMe) {
+  const pts = s.pts, n = pts.length / 2; if (n < 2) return;
+  const r = radius(s.m), pal = SKINS[s.c % SKIN_COUNT];
+  let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  for (let k = 0; k < n; k++) {
+    const x = pts[2 * k], y = pts[2 * k + 1];
+    if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+  }
+  if (maxx + r < vx0 || minx - r > vx1 || maxy + r < vy0 || miny - r > vy1) return;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const path = (a, b) => { ctx.beginPath(); ctx.moveTo(pts[2 * a], pts[2 * a + 1]); for (let k = a + 1; k <= b; k++) ctx.lineTo(pts[2 * k], pts[2 * k + 1]); };
+  if (s.b) { path(0, n - 1); ctx.strokeStyle = pal[0]; ctx.globalAlpha = 0.2; ctx.lineWidth = r * 2 + 18; ctx.stroke(); ctx.globalAlpha = 1; }
+  path(0, n - 1); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = r * 2 + 4; ctx.stroke();
+  ctx.lineWidth = r * 2;
+  const bandLen = 3;
+  for (let a = Math.floor((n - 1) / bandLen) * bandLen; a >= 0; a -= bandLen) {
+    const b = Math.min(n - 1, a + bandLen);
+    path(a, b); ctx.strokeStyle = pal[(a / bandLen) & 1]; ctx.stroke();
+  }
+  // kafa
+  const hx = pts[0], hy = pts[1], ang = Math.atan2(hy - pts[3], hx - pts[2]);
+  ctx.fillStyle = pal[0]; ctx.beginPath(); ctx.arc(hx, hy, r * 1.12, 0, 6.283); ctx.fill();
+  for (let sg = -1; sg <= 1; sg += 2) {
+    const ex = hx + Math.cos(ang) * r * 0.45 + Math.cos(ang + 1.5708) * sg * r * 0.55;
+    const ey = hy + Math.sin(ang) * r * 0.45 + Math.sin(ang + 1.5708) * sg * r * 0.55;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, r * 0.38, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(ex + Math.cos(ang) * r * 0.12, ey + Math.sin(ang) * r * 0.12, r * 0.2, 0, 6.283); ctx.fill();
+  }
+  if (!isMe) {
+    ctx.font = '600 ' + (13 / scale) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 3 / scale; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#e8eefc';
+    ctx.strokeText(s.n, hx, hy - r - 10 / scale); ctx.fillText(s.n, hx, hy - r - 10 / scale);
+  }
+}
+
+function draw(now) {
+  requestAnimationFrame(draw);
+  resize();
+  const W = innerWidth, H = innerHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#04060b'; ctx.fillRect(0, 0, W, H);
+  pushInput(now);
+  const rs = getRenderState(now);
+  let me = null;
+  if (rs) {
+    for (const s of rs.snakes) if (s.i === App.myId) { me = s; break; }
+    if (me) {
+      if (App._pm !== undefined) {
+        if (me.m > App._pm && now - (App._pt || 0) > 90) { Cinar.Sound.play('eat'); App._pt = now; }
+        if (me.k > App._pk) Cinar.Sound.play('kill');
+      }
+      App._pm = me.m; App._pk = me.k;
+      cam.x += (me.pts[0] - cam.x) * 0.25; cam.y += (me.pts[1] - cam.y) * 0.25;
+      const tz = Math.max(0.42, 1 / (1 + me.m / 500)); cam.zoom += (tz - cam.zoom) * 0.03;
+    }
+  } else { App._pm = undefined; cam.x = Math.cos(now / 9000) * 500; cam.y = Math.sin(now / 11000) * 500; }
+  const scale = Math.max(0.35, cam.zoom * Math.sqrt(W * H) / 800);
+  const vx0 = cam.x - W / 2 / scale, vx1 = cam.x + W / 2 / scale, vy0 = cam.y - H / 2 / scale, vy1 = cam.y + H / 2 / scale;
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.scale(scale, scale); ctx.translate(-cam.x, -cam.y);
+  // arena
+  ctx.fillStyle = '#0b1220'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.clip();
+  ctx.fillStyle = 'rgba(120,160,255,.13)';
+  const gs = 64;
+  for (let gy = Math.floor(vy0 / gs) * gs, row = 0; gy < vy1; gy += gs, row++) {
+    const off = (Math.floor(gy / gs) & 1) ? gs / 2 : 0;
+    for (let gx = Math.floor(vx0 / gs) * gs + off - gs; gx < vx1; gx += gs) ctx.fillRect(gx - 2, gy - 2, 4, 4);
+  }
+  ctx.restore();
+  ctx.lineWidth = 60; ctx.strokeStyle = 'rgba(255,40,70,.5)'; ctx.beginPath(); ctx.arc(0, 0, R + 30, 0, 6.283); ctx.stroke();
+  ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,90,110,.9)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.stroke();
+  if (rs) {
+    // yemler
+    const f = rs.foods, pm = vx0 - 30, pM = vx1 + 30, qm = vy0 - 30, qM = vy1 + 30;
+    for (let i = 0; i < f.length; i += 4) {
+      const x = f[i], y = f[i + 1]; if (x < pm || x > pM || y < qm || y > qM) continue;
+      const v = f[i + 2] / 10, rr = (3 + Math.min(7, v * 1.6)) * (1 + 0.12 * Math.sin(now / 260 + x));
+      ctx.fillStyle = FOOD_COL[f[i + 3] % SKIN_COUNT];
+      ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.arc(x, y, rr * 2, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.fill();
+    }
+    // yılanlar (büyükler üstte)
+    rs.snakes.sort((a, b) => a.m - b.m);
+    for (const s of rs.snakes) drawSnake(s, scale, vx0, vy0, vx1, vy1, s.i === App.myId);
+  }
+  ctx.restore();
+  if (App.joy) {
+    const j = App.joy;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(246,215,122,.35)'; ctx.beginPath(); ctx.arc(j.ox, j.oy, JOY_R, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = 'rgba(246,215,122,.45)'; ctx.beginPath(); ctx.arc(j.x, j.y, 20, 0, 6.283); ctx.fill();
+  }
+  // mini harita
+  if (rs) {
+    const mr = Math.max(42, Math.min(62, Math.min(W, H) * 0.09)), mx = W - mr - 14, my = H - mr - 14;
+    ctx.fillStyle = 'rgba(8,12,24,.65)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,90,110,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    for (const s of rs.snakes) {
+      const px = mx + s.pts[0] / R * mr, py = my + s.pts[1] / R * mr, isMe = s.i === App.myId;
+      ctx.fillStyle = isMe ? '#fff' : SKINS[s.c % SKIN_COUNT][0];
+      ctx.beginPath(); ctx.arc(px, py, isMe ? 3.5 : 2.2, 0, 6.283); ctx.fill();
+    }
+  }
+  if (rs && now - lastHud > 250) { lastHud = now; updateHud(rs, me); }
+  // sunucudan 4 sn veri gelmezse sunucu gitmiş demektir
+  if (App.role === 'client' && App.snaps.length && now - App.snaps[App.snaps.length - 1].at > 4000) hostLost();
+}
+addEventListener('pagehide', () => {
+  for (const p of App.peers.values()) { try { p.conn.close(); } catch (e) { } }
+  try { if (App.peer) App.peer.destroy(); } catch (e) { }
+});
+
+const feedSeen = new Map();
+function updateFeed(rs, now) {
+  for (const e of rs.kf) if (!feedSeen.has(e[0])) feedSeen.set(e[0], { e, at: now });
+  let h = '';
+  for (const [q, o] of feedSeen) {
+    if (now - o.at > 6000) { feedSeen.delete(q); continue; }
+    const k = o.e[1], v = o.e[2];
+    h += '<div>' + (k ? '<b>' + esc(k) + '</b> → <i>' + esc(v) + '</i> yok etti 💥' : '<i>' + esc(v) + '</i> sınıra çarptı') + '</div>';
+  }
+  $('feed').innerHTML = h;
+}
+function updateHud(rs, me) {
+  updateFeed(rs, performance.now());
+  const ol = $('lbList'); let h = '';
+  for (const e of rs.lb) h += '<li class="' + (e[0] === App.myId ? 'me' : '') + '">' + esc(e[1]) + '<b>' + e[2] + '</b></li>';
+  ol.innerHTML = h;
+  if (me) {
+    $('scoreVal').textContent = me.m; $('killVal').textContent = '⚔️ ' + me.k + ' yok etme';
+    const rank = rs.snakes.filter(s => s.m > me.m).length + 1;
+    $('rankVal').textContent = 'Sıra ' + rank + '/' + rs.snakes.length;
+  }
+  const role = App.role === 'host' ? '🖥️ Sunucu sensin <small>(sekmeyi açık tut)</small>' : '🟢 Bağlı';
+  $('info').innerHTML = role + '<br>👥 ' + rs.hc + ' oyuncu · 🤖 ' + rs.bc + ' bot';
+}
+
+document.getElementById('homeLink').href = Cinar.link('index.html');
+Cinar.Sound.mountToggle({ right: '12px', top: '205px' });
+Cinar.Presence.start('yilan');
+requestAnimationFrame(draw);
+showMenu(false);
+</script>
+</body>
+</html>

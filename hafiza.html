@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Hafıza Yarışı · Çınar Arena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+<style>
+  .h-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .h-chip{display:inline-block;padding:5px 14px;border-radius:20px;background:rgba(246,215,122,.12);border:1px solid rgba(246,215,122,.4);color:#f6d77a;font-size:13px;font-weight:700}
+  .h-stats{font-size:13px;color:#8ea0c4}.h-stats b{color:#fff}
+  .h-bar{height:8px;border-radius:6px;background:#0a1020;overflow:hidden;border:1px solid #1d2a4a;margin-bottom:12px}
+  .h-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d9a032,#f6d77a);transition:width .2s linear}
+  .h-grid{display:grid;gap:8px;max-width:520px;margin:0 auto;grid-template-columns:repeat(var(--cols),1fr)}
+  .h-card{aspect-ratio:1;perspective:600px;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .h-in{position:relative;width:100%;height:100%;transition:transform .35s;transform-style:preserve-3d}
+  .h-card.f .h-in,.h-card.m .h-in{transform:rotateY(180deg)}
+  .h-face,.h-back{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .h-back{background:linear-gradient(160deg,#1a2548,#0f1830);border:2px solid #2b3a63;font-size:clamp(18px,4vw,26px);color:#f6d77a}
+  .h-face{transform:rotateY(180deg);background:#f4ecd2;font-size:clamp(26px,7vw,44px);border:2px solid #d9a032}
+  .h-card.m .h-face{background:#cdf5d6;border-color:#4cc77a}
+  .h-card{position:relative}
+  .h-card.gone{pointer-events:none;z-index:3}
+  .h-card.gone{animation:hpop .6s ease-in forwards}
+  @keyframes hpop{0%{transform:scale(1);opacity:1}25%{transform:scale(1.3);opacity:1}100%{transform:scale(.1);opacity:0}}
+  .h-spark{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);pointer-events:none;animation:hspark .75s ease-out forwards;z-index:5}
+  .h-spark.star{border-radius:2px;transform:rotate(45deg)}
+  @keyframes hspark{0%{transform:translate(0,0) scale(1.2);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0}}
+  .h-ring{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid #f6d77a;pointer-events:none;animation:hring .55s ease-out forwards;z-index:4}
+  @keyframes hring{from{transform:scale(.5);opacity:1}to{transform:scale(5);opacity:0}}
+  #result{text-align:center}
+  #result h2{margin:6px 0;color:#f6d77a}
+  #result ol{list-style:none;padding:0;margin:10px auto;max-width:360px;text-align:left}
+  #result li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1d2a4a;font-size:14px}
+  #result li b{color:#80ed99}
+  #result .nx{color:#8ea0c4;font-size:14px;margin-top:10px}
+  .h-prog{width:60px;height:6px;border-radius:4px;background:#0a1020;overflow:hidden;flex:0 0 60px}
+  .h-prog i{display:block;height:100%;background:#4cc77a}
+  .done{color:#80ed99}
+</style>
+</head>
+<body>
+<div class="cn-wrap">
+  <div class="cn-top">
+    <a class="cn-back" id="back" href="index.html">← Ana menü</a>
+    <img id="lg" alt="">
+    <h1>Hafıza Yarışı</h1>
+    <span class="cn-badge" id="badge"></span>
+  </div>
+  <div class="cn-grid">
+    <div class="cn-panel">
+      <div class="h-head">
+        <span class="h-chip" id="chip">Hazırlanıyor…</span>
+        <span class="h-stats">Hamle: <b id="mv">0</b> · Süre: <b id="tm">0</b> sn · Eşleşme: <b id="pr">0/0</b></span>
+      </div>
+      <div class="h-bar"><i id="bar"></i></div>
+      <div class="h-grid" id="grid"></div>
+      <div id="result" hidden></div>
+    </div>
+    <div class="cn-side">
+      <div class="cn-panel"><h3>🏆 PUAN DURUMU</h3><ol class="cn-board" id="board"></ol></div>
+      <div class="cn-panel" id="chat"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cn-overlay" id="start">
+  <div class="cn-card">
+    <img id="lg2" alt="">
+    <h1>Hafıza Yarışı</h1>
+    <p>Herkes aynı kartlarla oynar. Eşleri en az hamlede ve en hızlı bulan kazanır.<br>Dikkat ve hafıza için birebir!</p>
+    <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center">
+    <button class="cn-btn" id="joinBtn">▶ KATIL</button>
+    <button class="cn-btn ghost" id="soloBtn">Tek başıma oyna</button>
+    <div class="cn-status" id="status"></div>
+  </div>
+</div>
+
+<script src="cinar.js"></script>
+<script>
+'use strict';
+const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
+const $ = id => document.getElementById(id);
+$('lg').src = C.LOGO; $('lg2').src = C.LOGO; $('back').href = C.link('index.html');
+$('nameIn').value = C.getName();
+
+const EMOJI = ['🌳', '🧩', '📚', '🎨', '🎵', '🌈', '⭐', '🦋', '🐢', '🚌', '🍎', '☀️', '🌸', '🐘', '🚲', '🎈', '🐞', '🏠', '🍓', '🐬', '🎲', '🍩', '🚀', '🦉'];
+const LEVELS = [{ pairs: 8, cols: 4, secs: 90 }, { pairs: 10, cols: 5, secs: 120 }, { pairs: 12, cols: 6, secs: 150 }];
+const BREAK = 9000;
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------------- SUNUCU MANTIĞI ---------------- */
+function hafizaLogic(api) {
+  const P = new Map();
+  const st = { ph: 'between', round: 0, seed: 0, lv: LEVELS[0], start: 0, end: 0, nextAt: Date.now() + 2500, finishers: 0 };
+  function newRound(now) {
+    st.round++; st.ph = 'round'; st.seed = (Math.random() * 1e9) | 0; st.lv = LEVELS[(st.round - 1) % LEVELS.length];
+    st.start = now; st.end = now + st.lv.secs * 1000; st.finishers = 0;
+    for (const p of P.values()) { p.pairs = 0; p.done = false; p.place = 0; p.moves = 0; p.ms = 0; p.pts = 0; }
+  }
+  return {
+    onJoin(pid, name) { P.set(pid, { name, score: 0, pairs: 0, done: false, place: 0, moves: 0, ms: 0, pts: 0 }); },
+    onLeave(pid) { P.delete(pid); },
+    tick(now) {
+      if (st.ph === 'round') {
+        if (now >= st.end || (P.size > 0 && [...P.values()].every(p => p.done))) { st.ph = 'between'; st.nextAt = now + BREAK; }
+      } else if (now >= st.nextAt && P.size > 0) newRound(now);
+    },
+    onAction(pid, m) {
+      const p = P.get(pid); if (!p || !m || st.ph !== 'round' || p.done) return;
+      if (m.k === 'p') p.pairs = Math.max(p.pairs, Math.min(st.lv.pairs, m.pairs | 0));
+      else if (m.k === 'f') {
+        const moves = Math.max(st.lv.pairs, Math.min(999, m.moves | 0));
+        const ms = Math.max(st.lv.pairs * 500, Math.min(st.lv.secs * 1000, m.ms | 0));
+        p.done = true; p.pairs = st.lv.pairs; p.moves = moves; p.ms = ms; p.place = ++st.finishers;
+        p.pts = Math.max(10, 100 - 3 * (moves - st.lv.pairs)) + ([30, 20, 10][p.place - 1] || 0);
+        p.score += p.pts;
+      }
+    },
+    snapshot(pid) {
+      const now = Date.now();
+      const players = [...P.entries()].map(([id, p]) => ({ id, n: p.name, s: p.score, pr: p.pairs, d: p.done ? 1 : 0, pl: p.place, mv: p.moves, ms: p.ms, pts: p.pts }))
+        .sort((a, b) => b.s - a.s);
+      const s = { ph: st.ph, round: st.round, seed: st.seed, pairs: st.lv.pairs, cols: st.lv.cols, total: st.lv.secs * 1000, players, you: pid };
+      s.rem = Math.max(0, (st.ph === 'round' ? st.end : st.nextAt) - now);
+      return s;
+    }
+  };
+}
+
+/* ---------------- İSTEMCİ ---------------- */
+let S = null, recvAt = 0, G = null, shownKey = '', prevPh = '';
+const chatUI = C.makeChat($('chat'), t => room.chat(t));
+const room = C.createRoom({
+  game: 'hafiza', getName: () => C.getName(), logic: hafizaLogic,
+  onStatus: t => { $('status').textContent = t; $('badge').textContent = t; },
+  onRole: r => { if (r) $('start').hidden = true; },
+  onOffline: () => { $('joinBtn').disabled = false; $('soloBtn').disabled = false; },
+  onState: s => { S = s; recvAt = performance.now(); onState(); },
+  onChat: (n, m) => { chatUI.add(n, m); C.Sound.play(n ? 'chat' : 'join'); }
+});
+function begin(solo) {
+  const n = C.cleanName($('nameIn').value); C.setName(n); $('nameIn').value = n;
+  $('joinBtn').disabled = true; $('soloBtn').disabled = true;
+  if (solo) room.solo(); else room.start();
+}
+$('joinBtn').onclick = () => begin(false);
+$('soloBtn').onclick = () => begin(true);
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') begin(false); });
+
+function startLocal() {
+  const rnd = mulberry(S.seed);
+  const em = shuffle(EMOJI, rnd).slice(0, S.pairs);
+  const cards = shuffle(em.concat(em), rnd).map(e => ({ e, f: false, m: false }));
+  G = { key: S.round + ':' + S.seed, cards, first: -1, lock: false, moves: 0, pairs: 0, t0: performance.now(), done: false, total: S.pairs };
+  const grid = $('grid'); grid.style.setProperty('--cols', S.cols);
+  grid.innerHTML = cards.map((c, i) => '<div class="h-card" data-i="' + i + '"><div class="h-in"><div class="h-back">🌳</div><div class="h-face">' + c.e + '</div></div></div>').join('');
+  updStats();
+}
+$('grid').addEventListener('click', e => {
+  const el = e.target.closest('.h-card'); if (!el || !G || G.done || G.lock) return;
+  const i = +el.dataset.i, c = G.cards[i]; if (c.f || c.m) return;
+  c.f = true; el.classList.add('f'); C.Sound.play('flip');
+  if (G.first < 0) { G.first = i; return; }
+  const a = G.cards[G.first], j = G.first; G.first = -1; G.moves++;
+  if (a.e === c.e) {
+    a.m = c.m = true; G.pairs++;
+    const els = $('grid').children, ea = els[j], eb = el; ea.classList.add('m'); eb.classList.add('m');
+    setTimeout(() => burst(ea, eb), 420);
+    room.act({ k: 'p', pairs: G.pairs });
+    if (G.pairs === G.total) { G.done = true; setTimeout(() => C.Sound.play('win'), 700); room.act({ k: 'f', moves: G.moves, ms: Math.round(performance.now() - G.t0) }); }
+  } else {
+    G.lock = true;
+    setTimeout(() => { C.Sound.play('wrong'); }, 450);
+    setTimeout(() => { a.f = c.f = false; const els = $('grid').children; els[j].classList.remove('f'); el.classList.remove('f'); G.lock = false; }, 800);
+  }
+  updStats();
+});
+const SPARK = ['#f6d77a', '#ffd60a', '#80ed99', '#4cc9f0', '#ff8fa3', '#c77dff', '#fff'];
+function burst(...els) {
+  C.Sound.play('chime'); C.Sound.play('pop');
+  for (const el of els) {
+    el.classList.add('gone');
+    const ring = document.createElement('div'); ring.className = 'h-ring'; el.appendChild(ring);
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('div'), ang = Math.random() * 6.283, d = 45 + Math.random() * 55;
+      s.className = 'h-spark' + (i % 3 === 0 ? ' star' : '');
+      s.style.setProperty('--c', SPARK[(Math.random() * SPARK.length) | 0]);
+      s.style.setProperty('--dx', Math.cos(ang) * d + 'px'); s.style.setProperty('--dy', Math.sin(ang) * d + 'px');
+      el.appendChild(s);
+    }
+    setTimeout(() => { el.querySelectorAll('.h-spark,.h-ring').forEach(n => n.remove()); el.style.visibility = 'hidden'; }, 900);
+  }
+}
+function updStats() {
+  if (!G) { $('mv').textContent = 0; $('pr').textContent = '0/0'; return; }
+  $('mv').textContent = G.moves; $('pr').textContent = G.pairs + '/' + G.total;
+}
+
+function onState() {
+  try { onStateInner(); } finally { prevPh = S.ph; }
+}
+function onStateInner() {
+  const s = S;
+  // puan tablosu
+  let h = '';
+  s.players.forEach((p, i) => {
+    const pct = Math.round(p.pr / s.pairs * 100);
+    h += '<li class="' + (p.id === s.you ? 'me' : '') + '"><span>' + (i + 1) + '.</span><span class="n">' + C.esc(p.n) + (p.d ? ' <span class="done">✔</span>' : '') + '</span>' +
+      (s.ph === 'round' ? '<span class="h-prog"><i style="width:' + pct + '%"></i></span>' : '') + '<b>' + p.s + '</b></li>';
+  });
+  $('board').innerHTML = h;
+  const key = s.round + ':' + s.seed;
+  if (s.ph === 'round') {
+    $('result').hidden = true; $('grid').hidden = false;
+    $('chip').textContent = 'Tur ' + s.round + ' · ' + s.pairs + ' çift';
+    if (!G || G.key !== key) {
+      if (s.rem > 12000) { startLocal(); C.Sound.play('start'); }
+      else { G = null; $('grid').innerHTML = ''; $('chip').textContent = 'Tur bitmek üzere, sonrakini bekle…'; updStats(); }
+    }
+  } else {
+    if (prevPh === 'round') C.Sound.play('end');
+    if (G && !G.done) G.done = true;
+    $('grid').hidden = true; $('result').hidden = false;
+    const done = s.players.filter(p => p.d).sort((a, b) => a.pl - b.pl);
+    let b = '<h2>' + (s.round ? 'Tur ' + s.round + ' bitti' : 'Hazır mısın?') + '</h2>';
+    if (s.round) {
+      b += done.length ? '<ol>' + done.map(p => '<li><span>' + p.pl + '. ' + C.esc(p.n) + ' <small style="color:#8ea0c4">(' + p.mv + ' hamle, ' + (p.ms / 1000).toFixed(1) + ' sn)</small></span><b>+' + p.pts + '</b></li>').join('') + '</ol>' : '<div style="color:#ff6b81">Kimse bitiremedi 😅</div>';
+    }
+    b += '<div class="nx" id="nx"></div>';
+    $('result').innerHTML = b; $('chip').textContent = 'Ara';
+  }
+  tick();
+}
+function tick() {
+  if (!S) return;
+  const rem = Math.max(0, S.rem - (performance.now() - recvAt));
+  if (S.ph === 'round') {
+    $('bar').style.width = (rem / S.total * 100).toFixed(1) + '%';
+    if (G && !G.done) $('tm').textContent = Math.floor((performance.now() - G.t0) / 1000);
+  } else { $('bar').style.width = '0%'; const nx = $('nx'); if (nx) nx.textContent = 'Sonraki tur ' + Math.ceil(rem / 1000) + ' sn içinde…'; }
+}
+setInterval(tick, 250);
+
+C.Presence.start('hafiza');
+</script>
+</body>
+</html>

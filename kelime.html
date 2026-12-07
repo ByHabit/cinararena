@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Kelime Avı · Çınar Arena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A4%3C/text%3E%3C/svg%3E">
+<style>
+  .k-cat{display:inline-block;padding:5px 14px;border-radius:20px;background:rgba(246,215,122,.12);border:1px solid rgba(246,215,122,.4);color:#f6d77a;font-size:13px;font-weight:700;letter-spacing:.06em}
+  .k-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .k-round{font-size:13px;color:#8ea0c4}
+  .k-bar{height:10px;border-radius:6px;background:#0a1020;overflow:hidden;border:1px solid #1d2a4a}
+  .k-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d9a032,#f6d77a);transition:width .2s linear}
+  .k-time{text-align:right;font-size:13px;color:#8ea0c4;margin:4px 0 14px}
+  .k-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 14px;min-height:62px}
+  .k-tile{width:clamp(38px,9vw,56px);height:clamp(44px,10vw,64px);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,5vw,32px);font-weight:800;color:#1b1204;background:linear-gradient(160deg,#f6d77a,#d9a032);box-shadow:0 4px 0 #8a6218,0 6px 14px rgba(0,0,0,.4)}
+  .k-mask{text-align:center;font-size:22px;letter-spacing:.3em;color:#9db4e6;min-height:30px;margin-bottom:12px;font-weight:700}
+  .k-hintnote{text-align:center;font-size:12px;color:#7d8fb5;margin-bottom:10px;min-height:16px}
+  .k-form{display:flex;gap:8px}
+  .k-form input{text-transform:uppercase;text-align:center;letter-spacing:.12em;font-weight:700}
+  .k-form button{flex:0 0 auto}
+  #fb{min-height:26px;margin-top:10px;text-align:center;font-weight:700;font-size:15px}
+  #fb.ok{color:#80ed99}#fb.bad{color:#ff6b81}
+  .shake{animation:sh .3s}
+  @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #between{text-align:center}
+  #between .ans{font-size:34px;font-weight:800;color:#f6d77a;letter-spacing:.12em;margin:8px 0}
+  #between .nx{color:#8ea0c4;font-size:14px;margin-top:10px}
+  #between ol{list-style:none;padding:0;margin:10px auto 0;max-width:320px;text-align:left}
+  #between li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1d2a4a}
+  #between li b{color:#80ed99}
+  .tick{color:#80ed99}
+</style>
+</head>
+<body>
+<div class="cn-wrap">
+  <div class="cn-top">
+    <a class="cn-back" id="back" href="index.html">← Ana menü</a>
+    <img id="lg" alt="">
+    <h1>Kelime Avı</h1>
+    <span class="cn-badge" id="badge"></span>
+  </div>
+  <div class="cn-grid">
+    <div class="cn-panel" id="game">
+      <div class="k-head"><span class="k-cat" id="cat">Hazırlanıyor…</span><span class="k-round" id="rnd"></span></div>
+      <div id="playBox">
+        <div class="k-bar"><i id="bar"></i></div>
+        <div class="k-time" id="timeTxt"></div>
+        <div class="k-tiles" id="tiles"></div>
+        <div class="k-mask" id="mask"></div>
+        <div class="k-hintnote" id="hintNote"></div>
+        <div class="k-form">
+          <input class="cn-input" id="guess" maxlength="16" placeholder="Kelimeyi yaz…" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="cn-btn" id="sendG">Gönder</button>
+        </div>
+        <div id="fb"></div>
+      </div>
+      <div id="between" hidden></div>
+    </div>
+    <div class="cn-side">
+      <div class="cn-panel"><h3>🏆 PUAN DURUMU</h3><ol class="cn-board" id="board"></ol></div>
+      <div class="cn-panel" id="chat"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cn-overlay" id="start">
+  <div class="cn-card">
+    <img id="lg2" alt="">
+    <h1>Kelime Avı</h1>
+    <p>Karışık harflerden kelimeyi herkesten önce bul!<br>Ne kadar hızlı bilirsen o kadar çok puan.</p>
+    <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center">
+    <button class="cn-btn" id="joinBtn">▶ KATIL</button>
+    <button class="cn-btn ghost" id="soloBtn">Tek başıma oyna</button>
+    <div class="cn-status" id="status"></div>
+  </div>
+</div>
+
+<script src="cinar.js"></script>
+<script>
+'use strict';
+const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
+const $ = id => document.getElementById(id);
+$('lg').src = C.LOGO; $('lg2').src = C.LOGO; $('back').href = C.link('index.html');
+$('nameIn').value = C.getName();
+
+/* ---------------- KELİME HAVUZU ---------------- */
+const WORDS = [
+  ['HAYVAN', 'aslan kaplan zürafa penguen kelebek papağan kartal tavşan yunus balina karınca leylek güvercin kirpi sincap tilki geyik maymun timsah horoz kuzu serçe yılan kurbağa kedi köpek eşek inek koyun keçi tavuk ördek hindi bülbül karga baykuş şahin doğan akbaba flamingo pelikan martı kırlangıç kanarya fare sıçan kaplumbağa kertenkele bukalemun zebra gergedan hipopotam deve ceylan antilop kurt çakal panda koala kanguru goril şempanze orangutan yarasa köstebek sülün porsuk samur kunduz vaşak leopar jaguar çita yengeç ahtapot denizatı istakoz midye karides levrek hamsi palamut sardalya alabalık turna sazan böcek örümcek akrep solucan salyangoz sinek sivrisinek civciv buzağı manda öküz boğa tavus sığırcın saka guguk karınca'],
+  ['MEYVE & SEBZE', 'elma armut çilek karpuz kavun kiraz vişne şeftali portakal mandalina üzüm incir domates patates soğan biber patlıcan havuç ıspanak kayısı limon enginar muz ananas kivi nar hurma erik dut böğürtlen ahududu greyfurt avokado mango papaya lahana karnabahar brokoli kabak salatalık marul roka maydanoz dereotu nane fasulye bezelye mercimek nohut bulgur pırasa kereviz turp pancar mısır sarımsak zencefil mantar zeytin badem fındık ceviz fıstık kestane kuşkonmaz semizotu yeşillik turunç ayva hıyar bamya'],
+  ['YEMEK & İÇECEK', 'baklava mantı lahmacun pilav börek çorba simit kebap makarna yoğurt ayran köfte gözleme menemen pide kadayıf döner iskender künefe sütlaç kazandibi aşure revani lokum helva tulumba lokma pastırma sucuk salam peynir tereyağı pekmez tahin zeytinyağı dolma sarma karnıyarık musakka çiğköfte kumpir tost sandviç hamburger pizza omlet yumurta kahvaltı çay kahve limonata şerbet salata turşu cacık haşlama güveç pasta kurabiye çikolata dondurma gofret bisküvi ekmek poğaça açma pirinç irmik şeker sirke reçel'],
+  ['MESLEK', 'öğretmen doktor hemşire mühendis şoför aşçı berber terzi avukat pilot bakıcı psikolog terapist diyetisyen mimar ressam marangoz çiftçi polis hakim savcı noter eczacı veteriner dişçi cerrah sekreter muhasebeci bankacı kasiyer garson tezgahtar satıcı manav kasap fırıncı kuaför elektrikçi tesisatçı boyacı nalbant demirci kaynakçı gazeteci yazar şair oyuncu yönetmen müzisyen şarkıcı heykeltıraş fotoğrafçı itfaiyeci asker astronot rehber profesör hizmetli güvenlik sosyolog pedagog çevirmen tercüman başkan müdür yönetici memur işçi usta tamirci kaptan'],
+  ['EĞİTİM & GELİŞİM', 'eğitim rehber terapi öğrenci okul sınıf defter kalem silgi kitap boyama müzik gelişim iletişim dikkat hafıza empati sabır destek bakım sevgi umut başarı özgüven uyum paylaşım ergoterapi konuşma denge öğrenme oyun hareket egzersiz beceri yetenek zeka hayal merak cesaret güven saygı nezaket anlayış hoşgörü dostluk arkadaş birlikte dayanışma gönüllü yardım şefkat merhamet sevinç mutluluk heyecan neşe kahkaha gülümseme ödül tebrik alkış çalışma ödev sınav karne öğretim teneffüs kantin tahta sayı harf kelime cümle okuma yazma dinleme bulmaca yapboz fırça makas resim çizim şiir masal hikaye öykü roman sözlük kütüphane harita pusula hedef çaba azim gayret iyilik huzur barış özgürlük adalet bilgi bilim sanat kültür'],
+  ['ŞEHİR', 'adana adıyaman afyon ağrı amasya ankara antalya artvin aydın balıkesir bilecik bingöl bitlis bolu burdur bursa çanakkale çankırı çorum denizli diyarbakır edirne elazığ erzincan erzurum eskişehir gaziantep giresun gümüşhane hakkari hatay ısparta mersin istanbul izmir kars kastamonu kayseri kırklareli kırşehir kocaeli konya kütahya malatya manisa mardin muğla nevşehir niğde ordu rize sakarya samsun siirt sinop sivas tekirdağ tokat trabzon tunceli şanlıurfa uşak yalova yozgat zonguldak aksaray bayburt karaman kırıkkale batman şırnak bartın ardahan ığdır karabük kilis osmaniye düzce kadıköy pendik tuzla beşiktaş üsküdar şişli fatih bakırköy maltepe kartal ataşehir beykoz sarıyer'],
+  ['ÜLKE', 'almanya fransa ispanya italya yunanistan japonya çin hindistan brezilya arjantin kanada meksika mısır rusya ukrayna polonya hollanda belçika isviçre avusturya norveç isveç finlandiya danimarka portekiz macaristan romanya bulgaristan azerbaycan gürcistan iran irak suriye ürdün katar umman yemen sudan kenya nijerya etiyopya avustralya türkiye ingiltere irlanda'],
+  ['DOĞA', 'ağaç çınar orman deniz yağmur bulut gökkuşağı yıldız güneş rüzgar çiçek yaprak nehir şelale göl dere ırmak okyanus ada yarımada vadi tepe çöl mağara kıyı plaj kum taş kaya toprak buz sis fırtına şimşek yıldırım gökyüzü gezegen dünya uzay meteor gül lale papatya menekşe karanfil sümbül nergis orkide zambak lavanta çam meşe kavak söğüt servi ladin kayın ıhlamur bambu palmiye kaktüs yosun mercan şafak'],
+  ['EŞYA & GİYİM', 'telefon bilgisayar klavye masa sandalye dolap halı perde bardak tabak çatal kaşık ayakkabı şemsiye çanta saat gözlük yatak yastık yorgan battaniye çarşaf havlu sabun şampuan tarak ayna lamba avize kapı pencere anahtar kilit çekmece koltuk kanepe sehpa televizyon radyo buzdolabı fırın ocak tencere tava kazan kepçe süzgeç bıçak tepsi sürahi fincan demlik çaydanlık şişe kavanoz sepet süpürge paspas ütü saksı çerçeve cüzdan bavul şapka atkı eldiven çorap ceket pantolon gömlek etek elbise mont kazak tişört kemer kravat bere terlik çizme'],
+  ['SPOR', 'futbol basketbol voleybol yüzme koşu tenis satranç bisiklet hentbol jimnastik atletizm boks güreş judo karate eskrim okçuluk halter kayak dalış yelken kürek golf badminton yoga pilates dans yürüyüş zıplama'],
+  ['ULAŞIM', 'otobüs tren uçak gemi vapur taksi metro minibüs tramvay motosiklet kamyon helikopter roket araba kayık feribot tünel köprü otoyol durak istasyon liman havalimanı'],
+  ['VÜCUT & SAĞLIK', 'kalp akciğer böbrek karaciğer mide bağırsak beyin kafa saç göz kulak burun ağız dil diş boyun omuz kol dirsek bilek parmak tırnak göğüs sırt karın bel kalça diz bacak ayak topuk deri kemik kas damar kan ateş öksürük nezle grip ilaç aşı tansiyon vitamin hastane ambulans tedavi muayene reçete sağlık'],
+  ['RENK', 'kırmızı mavi yeşil sarı turuncu mor pembe siyah beyaz gri kahverengi lacivert turkuaz bordo bej altın gümüş'],
+  ['MÜZİK & SANAT', 'gitar piyano keman flüt davul saz bağlama kemençe darbuka trompet klarnet şarkı beste nota koro orkestra konser sahne tiyatro sinema heykel müze fotoğraf tablo palet sergi türkü ezgi ritim melodi'],
+  ['ZAMAN & TAKVİM', 'pazartesi salı çarşamba perşembe cuma cumartesi pazar ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık sabah öğle akşam gece yarın bugün hafta mevsim ilkbahar sonbahar bayram'],
+  ['TEKNOLOJİ', 'internet ekran yazıcı tablet kamera robot yazılım program uygulama şifre dosya klasör bellek işlemci modem kablo şarj mesaj arama'],
+  ['AİLE & İNSAN', 'anne baba kardeş abla ağabey dede nine torun amca dayı teyze hala kuzen gelin damat bebek çocuk komşu misafir yaşlı genç'],
+  ['YER & YAPI', 'mutfak banyo salon oda balkon bahçe çatı merdiven asansör duvar tavan zemin garaj avlu hazine kale saray köşk cami kilise köy kasaba pazar çarşı market eczane banka postane park meydan sokak cadde stadyum havuz kreş yurt merkez şube bina ofis toplantı']
+].map(([cat, s]) => [cat, s.split(' ')]);
+const fold = s => String(s).toLocaleLowerCase('tr-TR').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/[^a-z]/g, '');
+const ALL = []; { const seen = new Set(); WORDS.forEach(([c, ws]) => ws.forEach(w => { const f = fold(w); if (f.length < 4 || f.length > 10 || seen.has(f)) return; seen.add(f); ALL.push({ cat: c, w }); })); }
+const sortKey = s => fold(s).split('').sort().join('');
+const GROUPS = new Map(); ALL.forEach(o => { const k = sortKey(o.w); if (!GROUPS.has(k)) GROUPS.set(k, new Set()); GROUPS.get(k).add(fold(o.w)); });
+const up = s => s.toLocaleUpperCase('tr-TR');
+
+/* ---------------- SUNUCU MANTIĞI (host tarayıcıda çalışır) ---------------- */
+const ROUND = 45000, BREAK = 7000;
+function kelimeLogic(api) {
+  const P = new Map();
+  const st = { ph: 'between', round: 0, o: null, scr: '', start: 0, end: 0, nextAt: Date.now() + 2500, order: [], recent: [] };
+  function scramble(w) {
+    const a = w.split('');
+    for (let tries = 0; tries < 20; tries++) {
+      for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0;[a[i], a[j]] = [a[j], a[i]]; }
+      if (a.join('') !== w) break;
+    }
+    return a.join('');
+  }
+  function newRound(now) {
+    let o, tries = 0;
+    do { o = ALL[(Math.random() * ALL.length) | 0]; tries++; } while (st.recent.includes(o.w) && tries < 200);
+    st.recent.push(o.w); if (st.recent.length > Math.min(300, ALL.length >> 1)) st.recent.shift();
+    st.ph = 'round'; st.round++; st.o = o; st.scr = up(scramble(o.w)); st.start = now; st.end = now + ROUND; st.order = [];
+    for (const p of P.values()) { p.solved = false; p.pts = 0; p.lastG = 0; }
+  }
+  function endRound(now) { st.ph = 'between'; st.nextAt = now + BREAK; }
+  function mask(now) {
+    const w = up(st.o.w), el = now - st.start, a = w.split('').map(() => '_');
+    if (el > 15000) a[0] = w[0];
+    if (el > 30000) a[a.length - 1] = w[w.length - 1];
+    return a.join(' ');
+  }
+  return {
+    onJoin(pid, name) { P.set(pid, { name, score: 0, solved: false, pts: 0, lastG: 0 }); },
+    onLeave(pid) { P.delete(pid); },
+    tick(now) {
+      if (st.ph === 'round') {
+        const all = P.size > 0 && [...P.values()].every(p => p.solved);
+        if (now >= st.end || all) endRound(now);
+      } else if (now >= st.nextAt && P.size > 0) newRound(now);
+    },
+    onAction(pid, m) {
+      const p = P.get(pid), now = Date.now();
+      if (!p || !m || m.k !== 'g' || st.ph !== 'round' || p.solved) return;
+      if (now - p.lastG < 250) return; p.lastG = now;
+      const g = fold(String(m.w || '').slice(0, 20));
+      const ok = g.length > 0 && GROUPS.get(sortKey(st.o.w)).has(g);
+      if (ok) {
+        const el = now - st.start;
+        const pts = Math.max(10, Math.round(100 * (1 - el / ROUND))) + (st.order.length === 0 ? 25 : 0);
+        p.score += pts; p.solved = true; p.pts = pts; st.order.push(pid);
+        api.sendTo(pid, { ok: true, pts });
+      } else api.sendTo(pid, { ok: false });
+    },
+    snapshot(pid) {
+      const now = Date.now(), me = P.get(pid);
+      const players = [...P.entries()].map(([id, p]) => ({ id, n: p.name, s: p.score, ok: p.solved ? 1 : 0, pts: p.pts }))
+        .sort((a, b) => b.s - a.s);
+      const s = { ph: st.ph, round: st.round, players, you: pid, solved: me ? me.solved : false, total: ROUND };
+      if (st.ph === 'round') {
+        s.cat = st.o.cat; s.scr = st.scr; s.len = st.o.w.length; s.mask = mask(now); s.rem = Math.max(0, st.end - now);
+        s.el = now - st.start;
+      } else {
+        s.rem = Math.max(0, st.nextAt - now); s.cat = st.o ? st.o.cat : '';
+        if (st.o) {
+          s.word = up(st.o.w);
+          s.res = st.order.map(id => P.get(id)).filter(Boolean).map(p => ({ n: p.name, pts: p.pts }));
+        }
+      }
+      return s;
+    }
+  };
+}
+
+/* ---------------- İSTEMCİ ---------------- */
+let S = null, recvAt = 0, myRoundKey = '', shownRound = -1, prevPh = '', lastTickSec = -1;
+const chatUI = C.makeChat($('chat'), t => room.chat(t));
+const room = C.createRoom({
+  game: 'kelime', getName: () => C.getName(),
+  logic: kelimeLogic,
+  onStatus: t => { $('status').textContent = t; $('badge').textContent = t; },
+  onRole: r => { if (r) $('start').hidden = true; },
+  onOffline: () => { $('joinBtn').disabled = false; $('soloBtn').disabled = false; },
+  onState: (s) => { S = s; recvAt = performance.now(); render(); },
+  onChat: (n, m) => { chatUI.add(n, m); C.Sound.play(n ? 'chat' : 'join'); },
+  onMsg: m => feedback(m)
+});
+function begin(solo) {
+  const n = C.cleanName($('nameIn').value); C.setName(n); $('nameIn').value = n;
+  $('joinBtn').disabled = true; $('soloBtn').disabled = true;
+  if (solo) room.solo(); else room.start();
+}
+$('joinBtn').onclick = () => begin(false);
+$('soloBtn').onclick = () => begin(true);
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') begin(false); });
+
+function sendGuess() {
+  const v = $('guess').value.trim(); if (!v || !S || S.ph !== 'round' || S.solved) return;
+  room.act({ k: 'g', w: v });
+}
+$('sendG').onclick = sendGuess;
+$('guess').addEventListener('keydown', e => { if (e.key === 'Enter') sendGuess(); });
+function feedback(m) {
+  const fb = $('fb');
+  C.Sound.play(m.ok ? 'correct' : 'wrong');
+  if (m.ok) { fb.className = 'ok'; fb.textContent = '✅ Doğru! +' + m.pts + ' puan'; $('guess').value = ''; }
+  else { fb.className = 'bad'; fb.textContent = '❌ Yanlış, tekrar dene'; const g = $('guess'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); g.select(); }
+}
+
+function render() {
+  if (!S) return;
+  try { renderInner(); } finally { prevPh = S.ph; }
+}
+function renderInner() {
+  $('rnd').textContent = S.round ? 'Tur ' + S.round : '';
+  // puan tablosu
+  let h = '';
+  S.players.forEach((p, i) => {
+    h += '<li class="' + (p.id === S.you ? 'me' : '') + '"><span>' + (i + 1) + '.</span><span class="n">' + C.esc(p.n) + (p.ok ? ' <span class="tick">✔</span>' : '') + '</span><b>' + p.s + '</b></li>';
+  });
+  $('board').innerHTML = h;
+  const key = S.round + ':' + (S.scr || '');
+  if (S.ph === 'round') {
+    $('playBox').hidden = false; $('between').hidden = true;
+    $('cat').textContent = 'İPUCU · ' + S.cat;
+    if (key !== myRoundKey) {
+      myRoundKey = key; C.Sound.play('start'); lastTickSec = -1;
+      $('tiles').innerHTML = S.scr.split('').map(c => '<div class="k-tile">' + C.esc(c) + '</div>').join('');
+      $('fb').textContent = ''; $('fb').className = ''; $('guess').value = '';
+      if (!S.solved) $('guess').focus();
+    }
+    $('mask').textContent = S.mask;
+    $('guess').disabled = S.solved; $('sendG').disabled = S.solved;
+    if (S.solved) { $('fb').className = 'ok'; if (!$('fb').textContent.startsWith('✅')) $('fb').textContent = '✅ Çözdün! Diğerlerini bekle…'; }
+    $('hintNote').textContent = S.el < 15000 ? 'İlk ipucu: ' + Math.ceil((15000 - S.el) / 1000) + ' sn sonra' : (S.el < 30000 ? 'Son harf ipucu: ' + Math.ceil((30000 - S.el) / 1000) + ' sn sonra' : '');
+  } else {
+    if (prevPh === 'round') C.Sound.play('end');
+    $('playBox').hidden = true; $('between').hidden = false;
+    $('cat').textContent = S.round ? 'Tur bitti' : 'Hazırlanıyor…';
+    let b = '';
+    if (S.word) {
+      b += '<div>Cevap</div><div class="ans">' + C.esc(S.word) + '</div>';
+      b += S.res && S.res.length ? '<ol>' + S.res.map((r, i) => '<li><span>' + (i + 1) + '. ' + C.esc(r.n) + '</span><b>+' + r.pts + '</b></li>').join('') + '</ol>' : '<div style="color:#ff6b81">Kimse bilemedi 😅</div>';
+    } else b += '<div class="ans">Hazır mısın?</div>';
+    b += '<div class="nx" id="nx"></div>';
+    $('between').innerHTML = b;
+  }
+  tickTimer();
+}
+function tickTimer() {
+  if (!S) return;
+  const rem = Math.max(0, S.rem - (performance.now() - recvAt));
+  if (S.ph === 'round') {
+    $('bar').style.width = (rem / S.total * 100).toFixed(1) + '%';
+    $('timeTxt').textContent = Math.ceil(rem / 1000) + ' sn';
+    const sec = Math.ceil(rem / 1000);
+    if (sec <= 5 && sec > 0 && sec !== lastTickSec && !S.solved) { lastTickSec = sec; C.Sound.play('tick'); }
+  } else { const nx = $('nx'); if (nx) nx.textContent = 'Sonraki tur ' + Math.ceil(rem / 1000) + ' sn içinde…'; }
+}
+setInterval(tickTimer, 200);
+
+C.Presence.start('kelime');
+</script>
+</body>
+</html>
