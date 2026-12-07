@@ -146,7 +146,7 @@
   </div>
 </div>
 
-<script src="cinar.js"></script>
+<script>document.write('<script src="cinar.js'+(/[?&]_v=\d+/.test(location.search)?'?'+location.search.match(/_v=\d+/)[0]:'')+'"><\/script>')</script>
 <script>
 'use strict';
 const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();

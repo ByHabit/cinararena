@@ -23,6 +23,9 @@
   .cnt.on i{background:#80ed99;box-shadow:0 0 8px #80ed99}
   .cnt b{color:#f6d77a;font-size:18px}
   .play{margin-top:14px;display:inline-block;padding:10px 18px;border-radius:12px;font-weight:700;color:#1b1204;background:linear-gradient(90deg,#f6d77a,#d9a032)}
+  .rf{display:inline-block;margin:12px 0 0 8px;padding:5px 14px;border-radius:20px;border:1px solid #2b3a63;background:#0f1830;color:#c8d4f2;font-size:13px;cursor:pointer;font-family:inherit}
+  .rf:hover{border-color:#f6d77a;color:#f6d77a}
+  .rf.ok{border-color:#4cc77a;color:#80ed99}
   .foot{text-align:center;color:#5d6e94;font-size:12px;margin:10px 0 24px;line-height:1.7}
 </style>
 </head>
@@ -32,7 +35,7 @@
     <img id="lg" alt="Özel Çınar">
     <h1>Çınar Arena</h1>
     <p>Özel Çınar Özel Eğitim ve Rehabilitasyon Merkezi personeli için mola oyunları<br>İstediğin oyunu ya da çalışmayı seç, arkadaşlarınla aynı odada buluş.</p>
-    <div class="online"><i></i><span id="total">Bağlanılıyor…</span></div>
+    <div class="online"><i></i><span id="total">Bağlanılıyor…</span></div><button class="rf" id="refresh" title="Önbelleği atlayıp GitHub'daki en güncel sürümü yükler">🔄 Yenile</button>
   </div>
   <div class="games">
     <a class="game" id="g-yilan" href="yilan.html">
@@ -62,7 +65,7 @@
   </div>
   <div class="foot">Aynı odadaki herkes birlikte oynar · Başka bir oda için adresin sonuna <b>?oda=ekibinadi</b> ekle</div>
 </div>
-<script src="cinar.js"></script>
+<script>document.write('<script src="cinar.js'+(/[?&]_v=\d+/.test(location.search)?'?'+location.search.match(/_v=\d+/)[0]:'')+'"><\/script>')</script>
 <script>
 'use strict';
 const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
@@ -80,6 +83,15 @@ function setCounts(c) {
   total += c.hub || 0;
   $('total').textContent = total + ' kişi çevrimiçi';
 }
+// Yenile: adresin sonuna benzersiz bir parametre ekler, böylece tarayıcı önbelleği atlanıp GitHub'daki güncel dosyalar gelir
+function refreshNow() {
+  const u = new URL(location.href); u.searchParams.set('_v', Date.now());
+  const go = () => location.replace(u.toString());
+  $('refresh').textContent = '⏳ Yenileniyor…';
+  try { if (window.caches && caches.keys) caches.keys().then(k => Promise.all(k.map(x => caches.delete(x)))).then(go, go); else go(); } catch (e) { go(); }
+}
+$('refresh').addEventListener('click', refreshNow);
+if (/[?&]_v=\d+/.test(location.search)) { const b = $('refresh'); b.textContent = '✓ Güncel sürüm'; b.classList.add('ok'); setTimeout(() => { b.textContent = '🔄 Yenile'; b.classList.remove('ok'); }, 2500); }
 C.Presence.start('hub', setCounts);
 </script>
 </body>
