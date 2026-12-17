@@ -128,6 +128,10 @@
       <div class="week" id="week"></div>
       <div class="setrow" id="micRow"><span>🎤 Konuşma alıştırmaları <small style="color:#7d8fb5">(mikrofon izni ister, ileri seviye kelimelerde çıkar)</small></span><button class="sw" id="micSw" title="Aç/kapat"></button></div>
     </div>
+    <div class="mast" id="scCard" style="margin-top:14px">
+      <div class="setrow" style="margin:0 0 10px"><span>👤 Tabloda görünecek adın</span><input class="qin" id="scName" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="max-width:170px;padding:8px;font-size:15px"></div>
+      <div id="scBox"></div>
+    </div>
     <div class="note">Sistem <b>aralıklı tekrar</b> ile çalışır: yanlış yaptığın kelimeler hemen, doğru bildiklerin giderek seyrekleşen aralıklarla (1 · 2 · 4 · 8 · 16 gün) tekrar sorulur.<br>Dinleme sorularında tarayıcının İngilizce sesi kullanılır.</div>
   </div>
 
@@ -390,7 +394,7 @@ function speak(text, slow) {
 function dueWords() { return WORDS.filter(isDue); }
 function unitPct(u) { let t = 0; u.words.forEach(w => { const s = wstat(w.en); if (s) t += (s.b + 1) / 6; }); return Math.round(t / u.words.length * 100); }
 function showHome() {
-  dayRoll(); if (TTS) speechSynthesis.cancel();
+  dayRoll(); if (TTS) speechSynthesis.cancel(); if (typeof scW !== 'undefined' && scW) scW.refresh();
   $('home').hidden = false; $('lesson').hidden = true; $('dictView').hidden = true;
   $('stStreak').textContent = SV.streak + ' gün'; $('stXp').textContent = SV.xp;
   const goal = 50; $('stGoalTxt').textContent = Math.min(SV.dayXp, goal) + '/' + goal + ' XP';
@@ -575,7 +579,7 @@ function finish() {
   const xp = 8 + f.ok + 2 * L.newWords.length + (acc >= 80 ? 5 : 0);
   SV.xp += xp; SV.dayXp += xp; const d = dayNum(); SV.hist[d] = (SV.hist[d] || 0) + xp;
   if (SV.last !== d) { SV.streak = SV.last === d - 1 ? SV.streak + 1 : 1; SV.last = d; }
-  save(); C.Sound.play('win');
+  save(); C.Sound.play('win'); submitXp(false);
   const miss = [...L.missed].map(([en, tr]) => '<div><b>' + esc(en) + '</b><span>' + esc(tr) + '</span></div>').join('');
   $('qbox').innerHTML = '<div class="end"><div style="font-size:54px">' + (acc >= 80 ? '🏆' : '💪') + '</div><h2>Ders tamamlandı!</h2><div class="row"><div class="pill">⭐ XP<b>+' + xp + '</b></div><div class="pill">🎯 İlk deneme<b>%' + acc + '</b></div><div class="pill">🆕 Yeni kelime<b>' + L.newWords.length + '</b></div><div class="pill">🔥 Seri<b>' + SV.streak + ' gün</b></div></div>' +
     (miss ? '<p style="color:#8ea0c4;margin:6px 0 0">Bugün tekrar edilecek kelimeler:</p><div class="miss">' + miss + '</div>' : '<p style="color:#80ed99">Hiç hata yapmadın, harika!</p>') + '</div>';
@@ -708,6 +712,23 @@ function renderBuild(box, q) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !$('lesson').hidden && document.activeElement.tagName !== 'INPUT' && !$('goBtn').hidden) $('goBtn').click(); });
 
+/* ---- rekor tablosu: toplam XP (tüm zamanlar) ve haftalık XP ---- */
+const weekXp = () => { const wk = Math.floor((dayNum() + 3) / 7); let t = 0; for (const k in SV.hist) if (Math.floor((+k + 3) / 7) === wk) t += SV.hist[k]; return t; };
+function submitXp(fromLesson) {
+  const n = C.getName();
+  if (!n) { if (fromLesson) C.Scores.toast('Tabloya girmek için ana ekranda adını yaz'); return; }
+  if (!SV.xp) return;
+  C.Scores.submit('ingilizce', n, { all: SV.xp, w: weekXp() }).then(r => {
+    if (fromLesson && r && r.rank && r.rank <= 10) C.Scores.toast('🏆 Tabloda ' + r.rank + '. sıradasın!');
+    if (scW) scW.refresh();
+  });
+}
+$('scName').value = C.getName();
+$('scName').addEventListener('change', () => {
+  const v = $('scName').value.trim(); if (!v) return;
+  const n = C.cleanName(v); C.setName(n); $('scName').value = n; submitXp(false);
+});
+const scW = C.Scores.mount($('scBox'), { game: 'ingilizce' });
 showHome();
 C.Presence.start('ingilizce');
 </script>

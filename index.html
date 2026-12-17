@@ -63,6 +63,7 @@
       <span class="play">▶ Çalış</span>
     </a>
   </div>
+  <div class="cn-panel" id="scHub" style="margin-bottom:14px"></div>
   <div class="foot">Aynı odadaki herkes birlikte oynar · Başka bir oda için adresin sonuna <b>?oda=ekibinadi</b> ekle</div>
 </div>
 <script>document.write('<script src="cinar.js'+(/[?&]_v=\d+/.test(location.search)?'?'+location.search.match(/_v=\d+/)[0]:'')+'"><\/script>')</script>
@@ -92,6 +93,7 @@ function refreshNow() {
 }
 $('refresh').addEventListener('click', refreshNow);
 if (/[?&]_v=\d+/.test(location.search)) { const b = $('refresh'); b.textContent = '✓ Güncel sürüm'; b.classList.add('ok'); setTimeout(() => { b.textContent = '🔄 Yenile'; b.classList.remove('ok'); }, 2500); }
+C.Scores.mount($('scHub'), { games: ['yilan', 'kelime', 'hafiza', 'ingilizce'] });
 C.Presence.start('hub', setCounts);
 </script>
 </body>

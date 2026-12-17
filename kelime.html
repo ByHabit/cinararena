@@ -72,6 +72,7 @@
     <img id="lg2" alt="">
     <h1>Kelime Avı</h1>
     <p>Karışık harflerden kelimeyi herkesten önce bul!<br>Ne kadar hızlı bilirsen o kadar çok puan.</p>
+    <div id="recBar"></div>
     <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center">
     <button class="cn-btn" id="joinBtn">▶ KATIL</button>
     <button class="cn-btn ghost" id="soloBtn">Tek başıma oyna</button>
@@ -245,7 +246,11 @@ function renderInner() {
     if (S.solved) { $('fb').className = 'ok'; if (!$('fb').textContent.startsWith('✅')) $('fb').textContent = '✅ Çözdün! Diğerlerini bekle…'; }
     $('hintNote').textContent = S.el < 15000 ? 'İlk ipucu: ' + Math.ceil((15000 - S.el) / 1000) + ' sn sonra' : (S.el < 30000 ? 'Son harf ipucu: ' + Math.ceil((30000 - S.el) / 1000) + ' sn sonra' : '');
   } else {
-    if (prevPh === 'round') C.Sound.play('end');
+    if (prevPh === 'round') {
+      C.Sound.play('end');
+      const me = S.players.find(p => p.id === S.you);   // tur bitti: oturum toplam puanı tabloya
+      if (me && me.s > 0 && C.getName()) C.Scores.submit('kelime', C.getName(), me.s).then(r => { C.Scores.announce(r, { once: 'kelime' }); if (recBar) recBar.refresh(); });
+    }
     $('playBox').hidden = true; $('between').hidden = false;
     $('cat').textContent = S.round ? 'Tur bitti' : 'Hazırlanıyor…';
     let b = '';
@@ -270,6 +275,8 @@ function tickTimer() {
 }
 setInterval(tickTimer, 200);
 
+C.Scores.mountButton('kelime');
+const recBar = C.Scores.mountBar($('recBar'), 'kelime');
 C.Presence.start('kelime');
 </script>
 </body>

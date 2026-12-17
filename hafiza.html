@@ -69,6 +69,7 @@
     <img id="lg2" alt="">
     <h1>Hafıza Yarışı</h1>
     <p>Herkes aynı kartlarla oynar. Eşleri en az hamlede ve en hızlı bulan kazanır.<br>Dikkat ve hafıza için birebir!</p>
+    <div id="recBar"></div>
     <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center">
     <button class="cn-btn" id="joinBtn">▶ KATIL</button>
     <button class="cn-btn ghost" id="soloBtn">Tek başıma oyna</button>
@@ -220,7 +221,11 @@ function onStateInner() {
       else { G = null; $('grid').innerHTML = ''; $('chip').textContent = 'Tur bitmek üzere, sonrakini bekle…'; updStats(); }
     }
   } else {
-    if (prevPh === 'round') C.Sound.play('end');
+    if (prevPh === 'round') {
+      C.Sound.play('end');
+      const me = s.players.find(p => p.id === s.you);   // tur bitti: oturum toplam puanı tabloya
+      if (me && me.s > 0 && C.getName()) C.Scores.submit('hafiza', C.getName(), me.s).then(r => { C.Scores.announce(r, { once: 'hafiza' }); if (recBar) recBar.refresh(); });
+    }
     if (G && !G.done) G.done = true;
     $('grid').hidden = true; $('result').hidden = false;
     const done = s.players.filter(p => p.d).sort((a, b) => a.pl - b.pl);
@@ -243,6 +248,8 @@ function tick() {
 }
 setInterval(tick, 250);
 
+C.Scores.mountButton('hafiza');
+const recBar = C.Scores.mountBar($('recBar'), 'hafiza');
 C.Presence.start('hafiza');
 </script>
 </body>
