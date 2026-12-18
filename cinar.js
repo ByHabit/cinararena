@@ -490,7 +490,15 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
         const r = await net(DB + '/skor/' + game + '/' + pk + '/' + key + '.json', { method: 'PUT', body: JSON.stringify({ n: rec.n, s: rec.s, t: rec.t }), keepalive: true });
         // 401/403: sunucuda zaten daha yüksek bir skor var (kural reddetti); tekrar denemeye gerek yok
         if (r.ok) { rec.ok = 1; cache.clear(); persist(); return 'ok'; }
-        if (r.status === 401 || r.status === 403) { rec.ok = 1; cache.clear(); persist(); return 'rejected'; }
+        if (r.status === 401 || r.status === 403) {
+          // kural reddetti: sunucuda gerçekten bizimkinden yüksek/eşit bir skor var mı diye doğrula
+          try {
+            const g = await net(DB + '/skor/' + game + '/' + pk + '/' + key + '.json');
+            const cur = g.ok ? await g.json() : null;
+            if (cur && typeof cur.s === 'number' && cur.s >= rec.s) { rec.ok = 1; cache.clear(); persist(); return 'rejected'; }
+          } catch (e) { }
+          console.warn('Skor yazılamadı (401): Firebase Rules ayarını kontrol et.');
+        }
       } catch (e) { }
       return 'fail';
     }
