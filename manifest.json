@@ -1,0 +1,21 @@
+{
+  "id": "/cinararena/",
+  "name": "Çınar Arena",
+  "short_name": "Arena",
+  "description": "Özel Çınar personeli için mola oyunları: yılan, kelime avı, hafıza yarışı ve İngilizce çalışma.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#04060B",
+  "theme_color": "#10182E",
+  "icons": [
+    { "src": "./ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./ikon-192-maskeli.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./ikon-512-maskeli.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
