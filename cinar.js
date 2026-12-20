@@ -451,12 +451,12 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
 .cn-sc-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:8px 12px;border-radius:12px;border:1px solid rgba(246,215,122,.35);background:rgba(246,215,122,.07);font-size:13px;color:#d6e0f7;text-align:left}
 .cn-sc-bar b{color:#f6d77a}
 .cn-sc-bar button{border:1px solid #2b3a63;background:#0f1830;color:#f6d77a;border-radius:9px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit;flex:0 0 auto}
-.cn-sc-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,6,11,.88);z-index:90;padding:16px;overflow:auto}
+.cn-sc-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,6,11,.88);z-index:120;padding:16px;overflow:auto}
 .cn-sc-card{position:relative;width:min(420px,100%);max-height:100%;overflow:auto;background:rgba(14,20,36,.97);border:1px solid rgba(120,160,255,.25);border-radius:18px;padding:18px 18px 14px;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.6);color:#e8eefc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 .cn-sc-more[hidden]{display:none}
 .cn-sc-card .cn-sc-h{padding-right:30px}
 .cn-sc-x{position:absolute;top:8px;right:10px;border:0;background:none;color:#8ea0c4;font-size:20px;cursor:pointer;padding:4px 8px}
-.cn-toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:100;background:rgba(14,20,36,.97);border:1px solid #f6d77a;color:#f6d77a;font-weight:700;font-size:15px;padding:10px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.6);transition:all .3s;max-width:92vw;text-align:center}
+.cn-toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:130;background:rgba(14,20,36,.97);border:1px solid #f6d77a;color:#f6d77a;font-weight:700;font-size:15px;padding:10px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.6);transition:all .3s;max-width:92vw;text-align:center}
 .cn-toast.on{opacity:1;transform:translate(-50%,0)}
 `;
   let scCssIn = false;
@@ -547,7 +547,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
         const val = Math.min(1000000, Math.floor(+raw || 0)); if (!(val > 0)) continue;
         const sl = slot(game, pk), old = sl[key];
         if (old && old.s >= val) continue;
-        const rec = { n: name, s: val, t: Date.now(), ok: 0 }; sl[key] = rec; res[flag] = true; jobs.push(send(game, pk, key, rec).then(st => { if (st === 'rejected') res[flag] = false; }));
+        const rec = { n: name, s: val, t: Date.now(), ok: 0 }; sl[key] = rec; res[flag] = true; jobs.push(send(game, pk, key, rec).then(st => { if (st === 'rejected') res[flag] = false; if (st === 'fail' && DB) res.failed = true; }));
       }
       persist(); await Promise.all(jobs);
       if (res.pbAll || res.pbWeek) {
@@ -571,6 +571,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
     const told = {};
     function announce(res, opt) {
       if (!res) return;
+      if (res.failed) { if (!told.fail) { told.fail = 1; toast('⚠️ Skor ortak tabloya yazılamadı, bu cihazda saklandı. Firebase kurallarını kontrol et.'); } return; }
       const t = (opt && opt.once) ? (told[opt.once] = told[opt.once] || {}) : {};
       if (res.rank === 1 && res.pbAll) { if (t.first) return; t.first = 1; toast('🥇 Yeni genel rekor!'); Sound.play('win'); }
       else if (res.pbAll) { if (t.pb) return; t.pb = 1; toast('🏆 Kişisel rekorun!' + (res.rank ? ' Genel sıran: ' + res.rank : '')); Sound.play('chime'); }
@@ -636,7 +637,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
     function mountButton(game, pos) {
       scCss(); const b = document.createElement('button');
       b.textContent = '🏆'; b.title = 'Rekor tablosu';
-      b.style.cssText = 'position:fixed;z-index:60;width:42px;height:42px;border-radius:50%;border:1px solid rgba(246,215,122,.55);background:rgba(8,12,24,.8);color:#fff;font-size:20px;cursor:pointer;padding:0;margin:0;display:flex;align-items:center;justify-content:center;' +
+      b.style.cssText = 'position:fixed;z-index:80;width:42px;height:42px;border-radius:50%;border:1px solid rgba(246,215,122,.55);background:rgba(8,12,24,.8);color:#fff;font-size:20px;cursor:pointer;padding:0;margin:0;display:flex;align-items:center;justify-content:center;' +
         Object.entries(pos || { right: '14px', bottom: '64px' }).map(([k, v]) => k + ':' + v).join(';');
       b.addEventListener('click', () => openModal(game));
       document.body.appendChild(b); return b;

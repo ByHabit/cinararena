@@ -723,6 +723,10 @@ function tick() {
 }
 setInterval(tick, 200);
 
+/* sekme kapanırken / arka plana giderken o ana kadarki puanı da kaydet (yalnızca daha yüksekse yazılır) */
+function saveNow() { if (G && G.score > 0 && C.getName()) { try { C.Scores.submit('patlat', C.getName(), G.score); } catch (e) { } } }
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 C.Scores.mountButton('patlat');
 const recBar = C.Scores.mountBar($('recBar'), 'patlat');
 C.Presence.start('patlat');
