@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10182E">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./ikon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* Servis calisani: hicbir seyi onbellege almaz, sadece kurulum sartini saglar. */
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+}
+</script>
+<title>Renk Patlat · Çınar Arena</title>
+<style>
+  .p-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .p-sc,.p-mv{flex:0 0 auto;text-align:center;min-width:64px}
+  .p-sc small,.p-mv small{display:block;font-size:10px;letter-spacing:.12em;color:#8ea0c4;font-weight:700}
+  .p-sc b{font-size:30px;line-height:1;color:#f6d77a;font-variant-numeric:tabular-nums}
+  .p-mv b{font-size:22px;line-height:1.3;color:#fff}
+  .p-mid{flex:1;min-width:0}
+  .h-bar{height:10px;border-radius:6px;background:#0a1020;overflow:hidden;border:1px solid #1d2a4a}
+  .h-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d9a032,#f6d77a);transition:width .2s linear}
+  .h-bar.hot i{background:linear-gradient(90deg,#e8553a,#ff9f1c)}
+  .p-sub{display:flex;justify-content:space-between;align-items:center;margin-top:5px;font-size:12px;color:#8ea0c4;gap:8px}
+  .p-sub b{color:#fff}
+  .p-chip{display:inline-block;padding:3px 11px;border-radius:20px;background:rgba(246,215,122,.12);border:1px solid rgba(246,215,122,.4);color:#f6d77a;font-size:12px;font-weight:700;white-space:nowrap}
+  .p-x2{color:#ff9f1c;font-weight:900;animation:pl 1s infinite}
+  @keyframes pl{50%{opacity:.5}}
+  .p-board{position:relative;max-width:520px;margin:0 auto}
+  #cv{transition:box-shadow .3s;display:block;width:100%;aspect-ratio:1;border-radius:16px;background:radial-gradient(ellipse at top,#142040,#080c18);border:1px solid #1d2a4a;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+  .p-res{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,10,20,.88);border-radius:16px;padding:14px;text-align:center;overflow:auto}
+  .p-res[hidden]{display:none}
+  .p-res h2{margin:4px 0 8px;color:#f6d77a;font-size:22px}
+  .p-res ol{list-style:none;padding:0;margin:6px auto;width:100%;max-width:340px;text-align:left}
+  .p-res li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1d2a4a;font-size:14px}
+  .p-res li b{color:#80ed99}
+  .p-res li.me{color:#f6d77a}
+  .p-res .nx{color:#8ea0c4;font-size:14px;margin-top:10px}
+  .p-how{margin:12px auto 0;max-width:520px;font-size:12.5px;color:#8ea0c4;line-height:1.55;text-align:center}
+  .p-how b{color:#c8d4f2}
+  .p-lg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:12px}
+  .p-lg span{white-space:nowrap}
+  .p-note{font-size:12px;color:#8ea0c4;text-align:left;margin:8px 0 0;line-height:1.5}
+  .cn-board .w{font-size:11px;color:#8ea0c4;font-weight:400;margin-left:2px}
+  .cn-board .rs{color:#80ed99;font-weight:800;min-width:46px;text-align:right}
+  .cn-board b{min-width:40px;text-align:right;color:#8ea0c4;font-weight:600;font-size:12px}
+</style>
+</head>
+<body>
+<div class="cn-wrap">
+  <div class="cn-top">
+    <a class="cn-back" id="back" href="index.html">← Ana menü</a>
+    <img id="lg" alt="">
+    <h1>Renk Patlat</h1>
+    <span class="cn-badge" id="badge"></span>
+  </div>
+  <div class="cn-grid">
+    <div class="cn-panel">
+      <div class="p-top">
+        <div class="p-sc"><small>PUAN</small><b id="sc">0</b></div>
+        <div class="p-mid">
+          <div class="h-bar" id="barw"><i id="bar"></i></div>
+          <div class="p-sub"><span class="p-chip" id="chip">Hazırlanıyor…</span><span id="x2" class="p-x2" hidden>🔥 SON SANİYELER ×2</span><span><b id="tm">0</b> sn</span></div>
+        </div>
+        <div class="p-mv"><small>HAMLE</small><b id="mv">0</b></div>
+      </div>
+      <div class="p-board">
+        <canvas id="cv"></canvas>
+        <div class="p-res" id="result" hidden></div>
+      </div>
+      <div class="p-how">Yan yana iki taşı <b>kaydırarak</b> (ya da ikisine sırayla dokunarak) yer değiştir. Aynı renk ve şekilden <b>3 veya fazlası</b> patlar.
+        <div class="p-lg"><span>⬌ 4'lü = <b>şerit + bonus</b></span><span>💣 L / T = <b>bomba</b></span><span>🌈 5'li = <b>gökkuşağı + büyük bonus</b></span><span>⭐ Özel taşları birleştir!</span></div>
+      </div>
+    </div>
+    <div class="cn-side">
+      <div class="cn-panel"><h3>🏆 PUAN DURUMU</h3><ol class="cn-board" id="board"></ol><div class="p-note">Yeşil: bu turdaki puan · Gri: oturum toplamı</div></div>
+      <div class="cn-panel" id="chat"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cn-overlay" id="start">
+  <div class="cn-card">
+    <img id="lg2" alt="">
+    <h1>Renk Patlat</h1>
+    <p>Renkli taşları eşleştir, patlat, zincir yap!<br>Herkes aynı tahtayla 90 saniyede en yüksek puanı yapmaya çalışır.</p>
+    <div id="recBar"></div>
+    <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center">
+    <button class="cn-btn" id="joinBtn">▶ KATIL</button>
+    <button class="cn-btn ghost" id="soloBtn">Tek başıma oyna</button>
+    <div class="cn-status" id="status"></div>
+  </div>
+</div>
+
+<script>document.write('<script src="cinar.js'+(/[?&]_v=\d+/.test(location.search)?'?'+location.search.match(/_v=\d+/)[0]:'')+'"><\/script>')</script>
+<script>
+'use strict';
+const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
+const $ = id => document.getElementById(id);
+$('lg').src = C.LOGO; $('lg2').src = C.LOGO; $('back').href = C.link('index.html');
+$('nameIn').value = C.getName();
+
+/* ---------------- OYUN MOTORU (ekransız, test edilebilir) ----------------
+   Parça: {c:renk 0-5, s:özel 0 normal|1 yatay şerit|2 dikey şerit|3 bomba|4 gökkuşağı, id}
+   Tahta: g[r][c], r=0 en üst satır. Her hamle, ekranın sırayla oynatacağı "adımlar" üretir. */
+const SIZE_BONUS = [0, 0, 0, 0, 60, 150, 260, 400, 600];   // 4 / 5 / 6 / 7 / 8+ taşlık tek seferde patlatma ek puanı
+const COLS = 8, ROWS = 8, NCOL = 6;
+const SP = { NONE: 0, ROW: 1, COL: 2, BOMB: 3, RAINBOW: 4 };
+let _uid = 1;
+const mk = (c, s) => ({ c, s: s || 0, id: _uid++ });
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const K = (r, c) => r * COLS + c;
+const inb = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+
+function newBoard(rng) {
+  for (let tries = 0; tries < 200; tries++) {
+    const g = [];
+    for (let r = 0; r < ROWS; r++) {
+      g.push([]);
+      for (let c = 0; c < COLS; c++) {
+        let col, guard = 0;
+        do {
+          col = (rng() * NCOL) | 0; guard++;
+        } while (guard < 30 && ((c >= 2 && g[r][c - 1].c === col && g[r][c - 2].c === col) || (r >= 2 && g[r - 1][c].c === col && g[r - 2][c].c === col)));
+        g[r].push(mk(col, 0));
+      }
+    }
+    if (!findGroups(g).length && findMove(g)) return g;
+  }
+  throw new Error('tahta üretilemedi');
+}
+
+/* Üç ve üzeri aynı renk dizileri; kesişen/aynı renkli diziler tek "grup" olur. */
+function findGroups(g) {
+  const runs = [];
+  for (let r = 0; r < ROWS; r++) {
+    let c = 0;
+    while (c < COLS) {
+      const p = g[r][c]; let e = c + 1;
+      if (p && p.s !== SP.RAINBOW) while (e < COLS && g[r][e] && g[r][e].s !== SP.RAINBOW && g[r][e].c === p.c) e++;
+      if (p && p.s !== SP.RAINBOW && e - c >= 3) { const cells = []; for (let x = c; x < e; x++) cells.push([r, x]); runs.push({ cells, dir: 'h', color: p.c }); }
+      c = Math.max(e, c + 1);
+    }
+  }
+  for (let c = 0; c < COLS; c++) {
+    let r = 0;
+    while (r < ROWS) {
+      const p = g[r][c]; let e = r + 1;
+      if (p && p.s !== SP.RAINBOW) while (e < ROWS && g[e][c] && g[e][c].s !== SP.RAINBOW && g[e][c].c === p.c) e++;
+      if (p && p.s !== SP.RAINBOW && e - r >= 3) { const cells = []; for (let x = r; x < e; x++) cells.push([x, c]); runs.push({ cells, dir: 'v', color: p.c }); }
+      r = Math.max(e, r + 1);
+    }
+  }
+  // kesişen dizileri birleştir
+  const groups = [], used = new Array(runs.length).fill(false);
+  for (let i = 0; i < runs.length; i++) {
+    if (used[i]) continue; used[i] = true;
+    const grp = { runs: [runs[i]], color: runs[i].color }, keys = new Set(runs[i].cells.map(([r, c]) => K(r, c)));
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (let j = 0; j < runs.length; j++) {
+        if (used[j] || runs[j].color !== grp.color) continue;
+        if (runs[j].cells.some(([r, c]) => keys.has(K(r, c)))) { used[j] = true; grp.runs.push(runs[j]); runs[j].cells.forEach(([r, c]) => keys.add(K(r, c))); grew = true; }
+      }
+    }
+    grp.keys = keys; groups.push(grp);
+  }
+  return groups;
+}
+
+/* Gruptan özel parça kararı: 5'li -> gökkuşağı, L/T -> bomba, 4'lü -> şerit */
+function specialFor(grp, pivots) {
+  const has = (r, c) => grp.keys.has(K(r, c));
+  const pv = pivots.find(([r, c]) => has(r, c));
+  const long5 = grp.runs.find(x => x.cells.length >= 5);
+  if (long5) { const m = pv && long5.cells.some(([r, c]) => r === pv[0] && c === pv[1]) ? pv : long5.cells[(long5.cells.length / 2) | 0]; return { r: m[0], c: m[1], s: SP.RAINBOW }; }
+  const h = grp.runs.filter(x => x.dir === 'h'), v = grp.runs.filter(x => x.dir === 'v');
+  if (h.length && v.length) {
+    // kesişim hücresi
+    for (const [r, c] of h[0].cells) if (v[0].cells.some(([r2, c2]) => r2 === r && c2 === c)) return { r, c, s: SP.BOMB };
+    for (const hr of h) for (const vr of v) for (const [r, c] of hr.cells) if (vr.cells.some(([r2, c2]) => r2 === r && c2 === c)) return { r, c, s: SP.BOMB };
+  }
+  const four = grp.runs.find(x => x.cells.length === 4);
+  if (four) {
+    const m = pv && four.cells.some(([r, c]) => r === pv[0] && c === pv[1]) ? pv : four.cells[1];
+    // yatay dizi -> dikey şerit (sütunu temizler), dikey dizi -> yatay şerit (satırı temizler)
+    return { r: m[0], c: m[1], s: four.dir === 'h' ? SP.COL : SP.ROW };
+  }
+  return null;
+}
+
+/* Temizlenecek kümeyi özel parçaların zinciriyle genişletir. fx: animasyon efektleri */
+function expand(g, set, fx, rbColor) {
+  const queue = [...set], seen = new Set(set);
+  const add = (r, c) => { if (inb(r, c) && g[r][c] && !seen.has(K(r, c))) { seen.add(K(r, c)); set.add(K(r, c)); queue.push(K(r, c)); } };
+  while (queue.length) {
+    const k = queue.shift(), r = (k / COLS) | 0, c = k % COLS, p = g[r][c];
+    if (!p || !p.s) continue;
+    if (p.s === SP.ROW) { fx.push({ t: 'row', r, c }); for (let x = 0; x < COLS; x++) add(r, x); }
+    else if (p.s === SP.COL) { fx.push({ t: 'col', r, c }); for (let y = 0; y < ROWS; y++) add(y, c); }
+    else if (p.s === SP.BOMB) { fx.push({ t: 'bomb', r, c, rad: 1 }); for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) add(y, x); }
+    else if (p.s === SP.RAINBOW) {
+      let col = rbColor;
+      if (col == null || col < 0) { const cnt = new Array(NCOL).fill(0); g.forEach(row => row.forEach(q => { if (q && q.s !== SP.RAINBOW) cnt[q.c]++; })); col = cnt.indexOf(Math.max(...cnt)); }
+      const tg = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g[y][x] && g[y][x].c === col && g[y][x].s !== SP.RAINBOW) { tg.push([y, x]); add(y, x); }
+      fx.push({ t: 'rainbow', r, c, targets: tg });
+    }
+  }
+  return set;
+}
+
+/* İki parçanın yer değiştirmesinin geçerli olup olmadığına ve ne yapacağına karar verir.
+   g üzerinde yer değiştirme YAPILMIŞ olmalı. Dönüş: null (geçersiz) veya {set, creates, fx, bonus, pre} */
+function evalSwap(g, a, b, rng) {
+  const pa = g[a[0]][a[1]], pb = g[b[0]][b[1]];   // yer değişmiş halleri: pa artık a'daki, pb artık b'deki
+  const all = (fn) => { const s = new Set(); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (fn(g[r][c], r, c)) s.add(K(r, c)); return s; };
+  const fx = [];
+  if (pa.s === SP.RAINBOW || pb.s === SP.RAINBOW) {
+    const rb = pa.s === SP.RAINBOW ? [pa, a] : [pb, b], ot = pa.s === SP.RAINBOW ? [pb, b] : [pa, a];
+    if (ot[0].s === SP.RAINBOW) { rb[0].s = 0; ot[0].s = 0; const set = all(() => true); fx.push({ t: 'all', r: rb[1][0], c: rb[1][1] }); return { set, creates: [], fx, bonus: 800, pre: [] }; }
+    const col = ot[0].c, set = new Set([K(rb[1][0], rb[1][1])]);
+    const pre = [];
+    rb[0].s = 0; rb[0].c = col;   // gökkuşağı etkisi burada uygulanıyor; zincirde ikinci kez tetiklenmesin
+    if (ot[0].s === SP.ROW || ot[0].s === SP.COL || ot[0].s === SP.BOMB) {
+      // aynı renkteki herkes özel parçaya dönüşür, sonra hepsi çalışır
+      let alt = 0;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const q = g[r][c]; if (q && q.c === col && q.s !== SP.RAINBOW) {
+          const ns = ot[0].s === SP.BOMB ? SP.BOMB : ((alt++ % 2) ? SP.ROW : SP.COL);
+          if (q.s !== ns) { q.s = ns; pre.push({ id: q.id, s: ns, r, c }); }
+          set.add(K(r, c));
+        }
+      }
+      fx.push({ t: 'rainbow', r: rb[1][0], c: rb[1][1], targets: [...set].map(k => [(k / COLS) | 0, k % COLS]) });
+      rb[0].s = 0; rb[0].c = col;   // gökkuşağı tüketildi: kümede, ama zincir tetiklemesin
+      return { set, creates: [], fx, bonus: 300, pre, rbDone: true, keepRb: rb[0] };
+    }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (g[r][c] && g[r][c].c === col && g[r][c].s !== SP.RAINBOW) set.add(K(r, c));
+    fx.push({ t: 'rainbow', r: rb[1][0], c: rb[1][1], targets: [...set].map(k => [(k / COLS) | 0, k % COLS]) });
+    return { set, creates: [], fx, bonus: 100, pre };
+  }
+  if (pa.s && pb.s) {
+    const set = new Set([K(a[0], a[1]), K(b[0], b[1])]);
+    const [r, c] = b;
+    const sa = pa.s, sb = pb.s;
+    pa.s = 0; pb.s = 0;   // birleşik etki zaten uygulanacak, ayrıca tetiklenmesin
+    const isStripe = s => s === SP.ROW || s === SP.COL;
+    if (isStripe(sa) && isStripe(sb)) {
+      fx.push({ t: 'row', r, c }); fx.push({ t: 'col', r, c });
+      for (let x = 0; x < COLS; x++) set.add(K(r, x)); for (let y = 0; y < ROWS; y++) set.add(K(y, c));
+      return { set, creates: [], fx, bonus: 150, pre: [], consumed: [pa, pb] };
+    }
+    if (sa === SP.BOMB && sb === SP.BOMB) {
+      fx.push({ t: 'bomb', r, c, rad: 2 });
+      for (let y = r - 2; y <= r + 2; y++) for (let x = c - 2; x <= c + 2; x++) if (inb(y, x)) set.add(K(y, x));
+      return { set, creates: [], fx, bonus: 200, pre: [], consumed: [pa, pb] };
+    }
+    // bomba + şerit: 3 satır + 3 sütun
+    fx.push({ t: 'bigcross', r, c });
+    for (let y = r - 1; y <= r + 1; y++) for (let x = 0; x < COLS; x++) if (inb(y, x)) set.add(K(y, x));
+    for (let x = c - 1; x <= c + 1; x++) for (let y = 0; y < ROWS; y++) if (inb(y, x)) set.add(K(y, x));
+    return { set, creates: [], fx, bonus: 250, pre: [], consumed: [pa, pb] };
+  }
+  const groups = findGroups(g);
+  if (!groups.length) return null;
+  return { groups, pivots: [a, b], fx, bonus: 0, pre: [] };
+}
+
+/* Bir hamleyi tamamen çözer. Dönüş: {ok, steps, pts}. g yerinde değişir. */
+function playMove(g, a, b, rng) {
+  if (!inb(a[0], a[1]) || !inb(b[0], b[1]) || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) return { ok: false, steps: [], pts: 0 };
+  const sw = () => { const t = g[a[0]][a[1]]; g[a[0]][a[1]] = g[b[0]][b[1]]; g[b[0]][b[1]] = t; };
+  sw();
+  const ev = evalSwap(g, a, b, rng);
+  if (!ev) { sw(); return { ok: false, steps: [{ t: 'bad', a, b }], pts: 0 }; }
+  const steps = [{ t: 'swap', a, b }], res = { pts: 0 };
+  let first = true, level = 1, cur = ev;
+  while (cur) {
+    let set, creates = [], fx = cur.fx || [], bonus = cur.bonus || 0, pre = cur.pre || [];
+    let big = 0, sizeBonus = 0;
+    if (cur.set) set = new Set(cur.set);
+    else {
+      set = new Set();
+      for (const grp of cur.groups) {
+        const n = grp.keys.length !== undefined ? grp.keys.length : grp.keys.size;
+        if (n >= 4) { sizeBonus += SIZE_BONUS[Math.min(8, n)]; if (n > big) big = n; }
+        const sp = specialFor(grp, cur.pivots || []);
+        grp.keys.forEach(k => set.add(k));
+        if (sp) { creates.push({ r: sp.r, c: sp.c, s: sp.s }); set.delete(K(sp.r, sp.c)); }
+      }
+    }
+    expand(g, set, fx, cur.rbDone ? -2 : -1);
+    // yeni özel parçalar kümeden zincirle silinmişse oluşturma
+    creates = creates.filter(x => !set.has(K(x.r, x.c)) && g[x.r][x.c]);
+    const cells = [...set].map(k => { const r = (k / COLS) | 0, c = k % COLS; return { r, c, id: g[r][c].id, col: g[r][c].c, s: g[r][c].s }; });
+    const pts = (cells.length * 10 + creates.length * 30 + bonus + sizeBonus) * level;
+    res.pts += pts;
+    const mk2 = creates.map(x => { const p = g[x.r][x.c]; p.s = x.s; return { r: x.r, c: x.c, id: p.id, s: x.s, col: p.c }; });
+    cells.forEach(x => { g[x.r][x.c] = null; });
+    steps.push({ t: 'clear', cells, creates: mk2, fx, pts, level, pre, big, sizeBonus, combo: ev.bonus >= 150 && first });
+    // yerçekimi + yeniden doldurma
+    const moves = [], spawns = [];
+    for (let c = 0; c < COLS; c++) {
+      let w = ROWS - 1;
+      for (let r = ROWS - 1; r >= 0; r--) if (g[r][c]) { if (w !== r) { g[w][c] = g[r][c]; g[r][c] = null; moves.push({ id: g[w][c].id, from: [r, c], to: [w, c] }); } w--; }
+      const n = w + 1;
+      for (let r = w; r >= 0; r--) { const p = mk((rng() * NCOL) | 0, 0); g[r][c] = p; spawns.push({ id: p.id, col: p.c, s: 0, r, c, fromR: r - n }); }
+    }
+    steps.push({ t: 'fall', moves, spawns });
+    first = false; level++;
+    const gs = findGroups(g);
+    cur = gs.length ? { groups: gs, pivots: [], fx: [], bonus: 0, pre: [] } : null;
+  }
+  if (!findMove(g)) {
+    for (let t = 0; t < 40; t++) {
+      const ps = []; g.forEach(row => row.forEach(p => ps.push(p)));
+      for (let i = ps.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0;[ps[i], ps[j]] = [ps[j], ps[i]]; }
+      let i = 0; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) g[r][c] = ps[i++];
+      if (!findGroups(g).length && findMove(g)) break;
+      if (t === 39) { const ng = newBoard(rng); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) g[r][c] = ng[r][c]; }
+    }
+    steps.push({ t: 'shuffle', cells: g.map((row, r) => row.map((p, c) => ({ id: p.id, col: p.c, s: p.s, r, c }))).flat() });
+  }
+  return { ok: true, steps, pts: res.pts };
+}
+
+/* Olası bir hamle bul (ipucu ve ölü tahta denetimi için). Dönüş: [[r,c],[r,c]] veya null */
+function findMove(g, all) {
+  const out = [];
+  const tryPair = (a, b) => {
+    const pa = g[a[0]][a[1]], pb = g[b[0]][b[1]]; if (!pa || !pb) return false;
+    if (pa.s === SP.RAINBOW || pb.s === SP.RAINBOW || (pa.s && pb.s)) return true;
+    g[a[0]][a[1]] = pb; g[b[0]][b[1]] = pa;
+    const ok = findGroups(g).length > 0;
+    g[a[0]][a[1]] = pa; g[b[0]][b[1]] = pb;
+    return ok;
+  };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (c + 1 < COLS && tryPair([r, c], [r, c + 1])) { if (!all) return [[r, c], [r, c + 1]]; out.push([[r, c], [r, c + 1]]); }
+    if (r + 1 < ROWS && tryPair([r, c], [r + 1, c])) { if (!all) return [[r, c], [r + 1, c]]; out.push([[r, c], [r + 1, c]]); }
+  }
+  return all ? out : null;
+}
+
+
+
+/* ---------------- SUNUCU MANTIĞI (host tarayıcıda çalışır) ---------------- */
+const ROUND_MS = 90000, BREAK = 12000, GRACE = 4000;
+function patlatLogic(api) {
+  const P = new Map();
+  const st = { ph: 'between', round: 0, seed: 1, start: 0, end: 0, nextAt: Date.now() + 2500, final: true };
+  function finalize() {
+    st.final = true;
+    let best = null; for (const p of P.values()) if (p.r > 0 && (!best || p.r > best.r)) best = p;
+    if (best) best.wins++;
+  }
+  function newRound(now) {
+    for (const p of P.values()) { p.base += p.r; p.r = 0; p.mv = 0; }
+    st.round++; st.ph = 'round'; st.seed = (Math.random() * 1e9) | 0; st.start = now; st.end = now + ROUND_MS; st.final = false;
+  }
+  return {
+    onJoin(pid, name) { P.set(pid, { name, base: 0, r: 0, mv: 0, wins: 0 }); },
+    onLeave(pid) { P.delete(pid); },
+    tick(now) {
+      if (st.ph === 'round') { if (now >= st.end) { st.ph = 'between'; st.nextAt = now + BREAK; } }
+      else {
+        if (!st.final && now >= st.end + GRACE) finalize();
+        if (now >= st.nextAt && P.size > 0) newRound(now);
+      }
+    },
+    onAction(pid, m) {
+      const p = P.get(pid), now = Date.now(); if (!p || !m || m.k !== 's' || !st.round) return;
+      if (now > st.end + GRACE) return;
+      const s = Math.max(0, Math.min(5000000, m.s | 0)), el = Math.max(1, Math.min(now, st.end) - st.start) / 1000;
+      if (s <= p.r || s - p.r > 40000 || s > el * 2500 + 3000) return;   // geriye gitmez; makul artış sınırı
+      p.r = s; p.mv = Math.max(0, Math.min(999, m.m | 0));
+    },
+    snapshot(pid) {
+      const now = Date.now();
+      const players = [...P.entries()].map(([id, p]) => ({ id, n: p.name, r: p.r, s: p.base + p.r, w: p.wins, mv: p.mv }))
+        .sort((a, b) => (st.ph === 'round' || now < st.end + GRACE ? b.r - a.r : b.r - a.r) || b.s - a.s);
+      return { ph: st.ph, round: st.round, seed: st.seed, total: ROUND_MS, players, you: pid, rem: Math.max(0, (st.ph === 'round' ? st.end : st.nextAt) - now) };
+    }
+  };
+}
+
+/* ---------------- GÖRÜNÜM: şekil ve renkler ----------------
+   Renk körlüğü için her renk ayrı bir SİLÜETLE eşleştirildi (yalnız renge bağlı değil).
+   Palet, Okabe-Ito mantığıyla koyu zemine uyarlandı. */
+const PAL = [
+  { n: 'daire', b: '#E8553A', l: '#FF9A7E', d: '#9E2A14' },    // kırmızı-turuncu
+  { n: 'kare', b: '#3FA9F5', l: '#9AD6FF', d: '#14609E' },     // gök mavisi
+  { n: 'üçgen', b: '#22B573', l: '#7FEBB6', d: '#0E6B42' },    // yeşil
+  { n: 'elmas', b: '#F2D230', l: '#FFF08A', d: '#A88A06' },    // sarı
+  { n: 'altıgen', b: '#A66BEE', l: '#D3B0FF', d: '#5E2BA6' },  // mor
+  { n: 'yıldız', b: '#FF9F1C', l: '#FFD08A', d: '#A55F00' }    // turuncu
+];
+function shapePath(ctx, k, R) {
+  ctx.beginPath();
+  if (k === 0) ctx.arc(0, 0, R, 0, 6.2832);
+  else if (k === 1) { const w = R * 0.92, r = R * 0.28; ctx.moveTo(-w + r, -w); ctx.arcTo(w, -w, w, w, r); ctx.arcTo(w, w, -w, w, r); ctx.arcTo(-w, w, -w, -w, r); ctx.arcTo(-w, -w, w, -w, r); ctx.closePath(); }
+  else if (k === 2) { const a = [[0, -R * 1.02], [R * 1.0, R * 0.78], [-R * 1.0, R * 0.78]]; roundPoly(ctx, a, R * 0.22); }
+  else if (k === 3) { roundPoly(ctx, [[0, -R * 1.1], [R * 0.9, 0], [0, R * 1.1], [-R * 0.9, 0]], R * 0.14); }
+  else if (k === 4) { const a = []; for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3 + Math.PI / 6; a.push([Math.cos(t) * R * 1.02, Math.sin(t) * R * 1.02]); } roundPoly(ctx, a, R * 0.16); }
+  else { const a = []; for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.5 : R * 1.12; a.push([Math.cos(t) * rr, Math.sin(t) * rr]); } roundPoly(ctx, a, R * 0.1); }
+}
+function roundPoly(ctx, pts, rad) {
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+    const v1 = [p0[0] - p1[0], p0[1] - p1[1]], v2 = [p2[0] - p1[0], p2[1] - p1[1]];
+    const l1 = Math.hypot(...v1), l2 = Math.hypot(...v2), r = Math.min(rad, l1 / 2, l2 / 2);
+    const a = [p1[0] + v1[0] / l1 * r, p1[1] + v1[1] / l1 * r], b = [p1[0] + v2[0] / l2 * r, p1[1] + v2[1] / l2 * r];
+    if (i === 0) ctx.moveTo(a[0], a[1]); else ctx.lineTo(a[0], a[1]);
+    ctx.quadraticCurveTo(p1[0], p1[1], b[0], b[1]);
+  }
+  ctx.closePath();
+}
+function drawPiece(ctx, cx, cy, cell, col, s, sc, al, t) {
+  const R = cell * 0.37 * sc; if (R <= 0.5 || al <= 0) return;
+  ctx.save(); ctx.translate(cx, cy); ctx.globalAlpha = Math.max(0, Math.min(1, al));
+  if (s === SP.RAINBOW) {
+    const rr = R * 1.12; ctx.rotate(t * 0.002);
+    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rr, i * Math.PI / 3, (i + 1) * Math.PI / 3); ctx.closePath(); ctx.fillStyle = PAL[i].b; ctx.fill(); }
+    ctx.rotate(-t * 0.002);
+    ctx.lineWidth = Math.max(2, cell * 0.05); ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.2832); ctx.stroke();
+    const g = ctx.createRadialGradient(-rr * 0.3, -rr * 0.4, 1, 0, 0, rr); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.2832); ctx.fill();
+    const tw = 0.6 + 0.4 * Math.sin(t * 0.008); ctx.fillStyle = 'rgba(255,255,255,' + tw + ')'; star4(ctx, 0, 0, rr * 0.55); ctx.restore(); return;
+  }
+  const P = PAL[col];
+  if (s === SP.BOMB) { const pu = 0.5 + 0.5 * Math.sin(t * 0.006); ctx.strokeStyle = 'rgba(255,255,255,' + (0.45 + 0.4 * pu) + ')'; ctx.lineWidth = Math.max(2, cell * 0.05); ctx.beginPath(); ctx.arc(0, 0, R * (1.22 + 0.08 * pu), 0, 6.2832); ctx.stroke(); }
+  shapePath(ctx, col, R);
+  const g = ctx.createLinearGradient(0, -R, 0, R); g.addColorStop(0, P.l); g.addColorStop(0.45, P.b); g.addColorStop(1, P.d);
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = Math.max(1.5, cell * 0.035); ctx.strokeStyle = P.d; ctx.stroke();
+  // parlak yansıma
+  ctx.save(); shapePath(ctx, col, R); ctx.clip();
+  const h = ctx.createRadialGradient(-R * 0.35, -R * 0.5, 0, -R * 0.35, -R * 0.5, R * 0.9); h.addColorStop(0, 'rgba(255,255,255,.65)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = h; ctx.fillRect(-R, -R, R * 2, R * 2); ctx.restore();
+  if (s === SP.ROW || s === SP.COL) {
+    ctx.save(); if (s === SP.COL) ctx.rotate(Math.PI / 2);
+    const L = R * 0.78; ctx.lineWidth = Math.max(2.5, cell * 0.07); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [col2, w] of [['#12182a', ctx.lineWidth + 3], ['#fff', ctx.lineWidth]]) {
+      ctx.strokeStyle = col2; ctx.lineWidth = w; ctx.beginPath();
+      ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.moveTo(-L, 0); ctx.lineTo(-L + R * 0.32, -R * 0.3); ctx.moveTo(-L, 0); ctx.lineTo(-L + R * 0.32, R * 0.3);
+      ctx.moveTo(L, 0); ctx.lineTo(L - R * 0.32, -R * 0.3); ctx.moveTo(L, 0); ctx.lineTo(L - R * 0.32, R * 0.3); ctx.stroke();
+    }
+    ctx.restore();
+  } else if (s === SP.BOMB) {
+    ctx.fillStyle = '#12182a'; ctx.beginPath(); ctx.arc(0, 0, R * 0.3, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#fff'; star4(ctx, 0, 0, R * 0.42);
+  }
+  ctx.restore();
+}
+function star4(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill();
+}
+
+/* ---------------- İSTEMCİ ---------------- */
+let S = null, recvAt = 0, G = null, prevPh = '', hudKey = '';
+const cv = $('cv'), ctx = cv.getContext('2d');
+let CELL = 40, DPR = 1;
+const sprites = new Map(), parts = [], texts = [], beams = [], tweens = [];
+const chatUI = C.makeChat($('chat'), t => room.chat(t));
+const room = C.createRoom({
+  game: 'patlat', getName: () => C.getName(), logic: patlatLogic,
+  onStatus: t => { $('status').textContent = t; $('badge').textContent = t; },
+  onRole: r => { if (r) $('start').hidden = true; },
+  onOffline: () => { $('joinBtn').disabled = false; $('soloBtn').disabled = false; },
+  onState: s => { S = s; recvAt = performance.now(); onState(); },
+  onChat: (n, m) => { chatUI.add(n, m); C.Sound.play(n ? 'chat' : 'join'); }
+});
+function begin(solo) {
+  const n = C.cleanName($('nameIn').value); C.setName(n); $('nameIn').value = n;
+  $('joinBtn').disabled = true; $('soloBtn').disabled = true;
+  if (solo) room.solo(); else room.start();
+}
+$('joinBtn').onclick = () => begin(false);
+$('soloBtn').onclick = () => begin(true);
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') begin(false); });
+
+function fit() {
+  DPR = Math.min(2.5, window.devicePixelRatio || 1);
+  const w = cv.clientWidth || 320; CELL = w / COLS;
+  cv.width = Math.round(w * DPR); cv.height = Math.round(w * (ROWS / COLS) * DPR);
+  cv.style.aspectRatio = COLS + '/' + ROWS;
+}
+addEventListener('resize', fit); fit();
+
+/* tween yardımcıları */
+const ease = { out: t => 1 - Math.pow(1 - t, 3), io: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, back: t => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); } };
+function tween(ms, fn) { return new Promise(res => tweens.push({ t0: performance.now(), ms, fn, res })); }
+const wait = ms => tween(ms, () => { });
+function sprOf(p, r, c) { let s = sprites.get(p.id); if (!s) { s = { id: p.id, col: p.c, s: p.s, x: c, y: r, sc: 1, al: 1 }; sprites.set(p.id, s); } return s; }
+function resetSprites() { sprites.clear(); parts.length = texts.length = beams.length = 0; tweens.length = 0; G.g.forEach((row, r) => row.forEach((p, c) => sprOf(p, r, c))); }
+
+function burst(x, y, color, n, spd) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (0.4 + Math.random()) * (spd || 1); parts.push({ x, y, vx: Math.cos(a) * v * 0.012, vy: Math.sin(a) * v * 0.012 - 0.004, life: 1, dec: 0.0022 + Math.random() * 0.002, c: color, sz: 0.05 + Math.random() * 0.07, sq: Math.random() < 0.4 }); }
+}
+function floatText(x, y, txt, color, size) { texts.push({ x, y, txt, color: color || '#f6d77a', size: size || 1, t0: performance.now() }); }
+
+function frame(now) {
+  // tween'ler
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i], k = Math.min(1, (now - tw.t0) / tw.ms);
+    tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); }
+  }
+  const W = cv.width, H = cv.height; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const cs = CELL;
+  // zemin karoları
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { ctx.fillStyle = (r + c) % 2 ? 'rgba(120,160,255,.07)' : 'rgba(120,160,255,.03)'; ctx.fillRect(c * cs + 1, r * cs + 1, cs - 2, cs - 2); }
+  if (G) {
+    // ışın efektleri (şerit / bomba / gökkuşağı)
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const b = beams[i], k = (now - b.t0) / b.ms; if (k >= 1) { beams.splice(i, 1); continue; }
+      const a = 1 - k; ctx.save(); ctx.globalAlpha = a;
+      if (b.t === 'row') { const g = ctx.createLinearGradient(0, 0, 0, cs); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(0, (b.r + .5) * cs - cs * .22 * a, cv.clientWidth, cs * .44 * a); }
+      else if (b.t === 'col') { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect((b.c + .5) * cs - cs * .22 * a, 0, cs * .44 * a, cv.clientHeight); }
+      else if (b.t === 'bomb') { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = cs * .18 * a; ctx.beginPath(); ctx.arc((b.c + .5) * cs, (b.r + .5) * cs, cs * (0.5 + k * (b.rad + .6)), 0, 6.283); ctx.stroke(); ctx.fillStyle = 'rgba(255,200,80,' + (.35 * a) + ')'; ctx.fill(); }
+      else if (b.t === 'bolt') { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = cs * .08; ctx.beginPath(); ctx.moveTo((b.c + .5) * cs, (b.r + .5) * cs); const mx = ((b.c + b.c2) / 2 + .5) * cs + (Math.random() - .5) * cs * .6, my = ((b.r + b.r2) / 2 + .5) * cs + (Math.random() - .5) * cs * .6; ctx.lineTo(mx, my); ctx.lineTo((b.c2 + .5) * cs, (b.r2 + .5) * cs); ctx.stroke(); }
+      ctx.restore();
+    }
+    // seçim / ipucu
+    if (G.sel) { const [r, c] = G.sel, p = 0.5 + 0.5 * Math.sin(now * 0.01); ctx.strokeStyle = 'rgba(246,215,122,' + (0.6 + 0.4 * p) + ')'; ctx.lineWidth = 3; rr(ctx, c * cs + 3, r * cs + 3, cs - 6, cs - 6, cs * .2); ctx.stroke(); }
+    const hintIds = G.hint ? new Set(G.hint.ids) : null;
+    const list = [...sprites.values()]; list.sort((a, b) => a.sc - b.sc);
+    for (const s of list) {
+      let sc = s.sc; if (hintIds && hintIds.has(s.id)) sc *= 1 + 0.1 * Math.sin(now * 0.012);
+      drawPiece(ctx, (s.x + .5) * cs, (s.y + .5) * cs, cs, s.col, s.s, sc, s.al, now);
+    }
+    // parçacıklar
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.x += p.vx * 16; p.y += p.vy * 16; p.vy += 0.00045 * 16; p.life -= p.dec * 16 / 2;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, p.life * 1.4); ctx.fillStyle = p.c; const z = p.sz * cs * (0.5 + p.life * .5);
+      if (p.sq) ctx.fillRect((p.x + .5) * cs - z / 2, (p.y + .5) * cs - z / 2, z, z); else { ctx.beginPath(); ctx.arc((p.x + .5) * cs, (p.y + .5) * cs, z / 2, 0, 6.283); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    // yüzen yazılar
+    for (let i = texts.length - 1; i >= 0; i--) {
+      const t = texts[i], k = (now - t.t0) / 1100; if (k >= 1) { texts.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = k < .15 ? k / .15 : 1 - Math.max(0, (k - .55) / .45); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const fs = cs * .5 * t.size * (k < .15 ? .6 + k * 2.7 : 1); ctx.font = '900 ' + fs + 'px system-ui,sans-serif'; ctx.lineWidth = fs * .18; ctx.strokeStyle = 'rgba(8,12,24,.9)'; ctx.lineJoin = 'round';
+      const hw = ctx.measureText(t.txt).width / 2 + cs * .12, px = Math.max(hw, Math.min(cv.clientWidth - hw, (t.x + .5) * cs)), py = (t.y + .5) * cs - k * cs * .9;
+      ctx.strokeText(t.txt, px, py); ctx.fillStyle = t.color; ctx.fillText(t.txt, px, py); ctx.restore();
+    }
+    // ekranda gösterilen puanı yumuşakça artır
+    G.shown += (G.score - G.shown) * 0.22; if (Math.abs(G.score - G.shown) < 1) G.shown = G.score;
+    const sc = Math.round(G.shown); if ($('sc').textContent !== String(sc)) $('sc').textContent = sc;
+  }
+  requestAnimationFrame(frame);
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+requestAnimationFrame(frame);
+
+/* ---- adımları sırayla oynat ---- */
+const PRAISE = ['', '', 'Güzel!', 'Harika!', 'Muhteşem!', 'EFSANE!'];
+async function play(steps, mult) {
+  for (const st of steps) {
+    if (st.t === 'swap' || st.t === 'bad') {
+      const A = st.a, B = st.b, sa = [...sprites.values()].find(s => Math.round(s.y) === A[0] && Math.round(s.x) === A[1]), sb = [...sprites.values()].find(s => Math.round(s.y) === B[0] && Math.round(s.x) === B[1]);
+      if (!sa || !sb) continue;
+      const ax = sa.x, ay = sa.y, bx = sb.x, by = sb.y;
+      C.Sound.play('swap');
+      await tween(st.t === 'bad' ? 130 : 150, k => { const e = ease.io(k); sa.x = ax + (bx - ax) * e; sa.y = ay + (by - ay) * e; sb.x = bx + (ax - bx) * e; sb.y = by + (ay - by) * e; });
+      if (st.t === 'bad') { C.Sound.play('wrong'); await tween(130, k => { const e = ease.io(k); sa.x = bx + (ax - bx) * e; sa.y = by + (ay - by) * e; sb.x = ax + (bx - ax) * e; sb.y = ay + (by - ay) * e; }); }
+    } else if (st.t === 'clear') {
+      for (const p of st.pre || []) { const s = sprites.get(p.id); if (s) { s.s = p.s; s.sc = 1.35; burst(p.c, p.r, '#fff', 3, .6); } }
+      if (st.pre && st.pre.length) await wait(260);
+      const now = performance.now(), hasFx = st.fx && st.fx.length, big = st.combo;
+      let boom = false, stripe = false, rbow = false;
+      for (const f of st.fx || []) {
+        if (f.t === 'row') { beams.push({ t: 'row', r: f.r, t0: now, ms: 420 }); stripe = true; }
+        else if (f.t === 'col') { beams.push({ t: 'col', c: f.c, t0: now, ms: 420 }); stripe = true; }
+        else if (f.t === 'bomb') { beams.push({ t: 'bomb', r: f.r, c: f.c, rad: f.rad, t0: now, ms: 480 }); boom = true; }
+        else if (f.t === 'bigcross') { for (let d = -1; d <= 1; d++) { beams.push({ t: 'row', r: f.r + d, t0: now, ms: 480 }); beams.push({ t: 'col', c: f.c + d, t0: now, ms: 480 }); } boom = true; }
+        else if (f.t === 'all') { for (let r = 0; r < ROWS; r++) beams.push({ t: 'row', r, t0: now, ms: 600 }); boom = true; }
+        else if (f.t === 'rainbow') { rbow = true; for (const [r2, c2] of f.targets) beams.push({ t: 'bolt', r: f.r, c: f.c, r2, c2, t0: now, ms: 380 }); }
+      }
+      if (rbow) C.Sound.play('rainbow'); else if (boom) C.Sound.play('boom'); else if (stripe) C.Sound.play('stripe'); else C.Sound.play('gem', st.level);
+      if (st.creates.length) setTimeout(() => C.Sound.play('chime'), 120);
+      const cs = st.cells.map(c => ({ c, s: sprites.get(c.id) })).filter(x => x.s);
+      for (const { c } of cs) burst(c.c, c.r, PAL[c.col] ? PAL[c.col].l : '#fff', 7, 1.1);
+      for (const x of st.creates) { const s = sprites.get(x.id); if (s) { s.s = x.s; s.sc = 1.5; burst(x.c, x.r, '#fff', 12, 1.2); } }
+      const gain = st.pts * mult; G.score += gain;
+      let mx = 0, my = 0; cs.forEach(({ c }) => { mx += c.c; my += c.r; }); mx /= Math.max(1, cs.length); my /= Math.max(1, cs.length);
+      floatText(mx, my, '+' + gain, mult > 1 ? '#ff9f1c' : '#f6d77a', 1 + Math.min(.6, cs.length / 30));
+      if (st.level >= 2) setTimeout(() => floatText(mx, Math.max(0, my - 1.3), PRAISE[Math.min(5, st.level)], '#80ed99', 1.25), 80);
+      if (st.creates.length) setTimeout(() => floatText(st.creates[0].c, Math.min(6.6, st.creates[0].r + 2), st.creates[0].s === SP.RAINBOW ? '🌈 Gökkuşağı!' : st.creates[0].s === SP.BOMB ? '💣 Bomba!' : '⬌ Şerit!', '#fff', .9), 60);
+      if (big) floatText(3.5, 3.5, 'SÜPER KOMBO!', '#ff9f1c', 1.5);
+      if (st.big >= 4) {
+        const L = st.big >= 7 ? ['7+ LİK! DEV PATLAMA', '#ff4d6d', 1.5] : st.big === 6 ? ["6'LI! İNANILMAZ", '#ff9f1c', 1.4] : st.big === 5 ? ["5'Lİ! MUHTEŞEM", '#ffd166', 1.3] : ["4'LÜ! GÜZEL", '#80ed99', 1.15];
+        setTimeout(() => { floatText(3.5, 0.9, L[0], L[1], L[2]); floatText(mx, Math.min(6.6, my + 1.0), '+' + (st.sizeBonus * st.level * mult) + ' BONUS', '#fff', .75); }, 140);
+        C.Sound.play('big', st.big); flash(st.big);
+        for (const { c } of cs) burst(c.c, c.r, '#fff', st.big * 2, 1.5);
+        shake(3 + st.big * 2);
+      }
+      if (boom || big) shake(boom ? 9 : 5);
+      await tween(hasFx ? 460 : 280, k => { for (const { s } of cs) { s.sc = k < .25 ? 1 + k * 1.6 : Math.max(0, 1.4 * (1 - (k - .25) / .75)); s.al = 1 - Math.max(0, (k - .5) * 2); } for (const x of st.creates) { const s = sprites.get(x.id); if (s) { s.sc = 1 + Math.max(0, .5 * (1 - k * 2)); s.al = 1; } } });
+      for (const { c } of cs) sprites.delete(c.id);
+      for (const x of st.creates) { const s = sprites.get(x.id); if (s) { s.sc = 1; s.al = 1; } }
+    } else if (st.t === 'fall') {
+      const jobs = []; let dmax = 0;
+      for (const m of st.moves) { const s = sprites.get(m.id); if (s) { jobs.push([s, s.y, m.to[0]]); dmax = Math.max(dmax, m.to[0] - m.from[0]); } }
+      for (const sp of st.spawns) { const s = { id: sp.id, col: sp.col, s: 0, x: sp.c, y: sp.fromR, sc: 1, al: 1 }; sprites.set(sp.id, s); jobs.push([s, sp.fromR, sp.r]); dmax = Math.max(dmax, sp.r - sp.fromR); }
+      if (jobs.length) await tween(130 + 48 * dmax, k => { const e = ease.out(k); for (const [s, y0, y1] of jobs) s.y = y0 + (y1 - y0) * e; });
+      for (const [s, , y1] of jobs) s.y = y1;
+    } else if (st.t === 'shuffle') {
+      floatText(3.5, 3.5, 'Karıştırılıyor…', '#9db4e6', 1.1); C.Sound.play('shuffle');
+      const jobs = st.cells.map(c => { const s = sprites.get(c.id); return s ? [s, s.x, s.y, c.c, c.r] : null; }).filter(Boolean);
+      await tween(520, k => { const e = ease.io(k); for (const [s, x0, y0, x1, y1] of jobs) { s.x = x0 + (x1 - x0) * e; s.y = y0 + (y1 - y0) * e; } });
+    }
+  }
+}
+function flash(n) { const el = $('cv'); el.style.boxShadow = '0 0 ' + (18 + n * 6) + 'px ' + (n >= 6 ? '#ff4d6d' : n === 5 ? '#ffd166' : '#80ed99'); setTimeout(() => { el.style.boxShadow = ''; }, 380); }
+function shake(n) { let i = 0; const id = setInterval(() => { cv.style.transform = i >= n ? '' : 'translate(' + ((Math.random() - .5) * 6) + 'px,' + ((Math.random() - .5) * 6) + 'px)'; if (i++ >= n) clearInterval(id); }, 28); }
+
+/* ---- oyun durumu ---- */
+function remLocal() { return S && S.ph === 'round' ? S.rem - (performance.now() - recvAt) : 0; }
+function startLocal() {
+  const rng = mulberry(S.seed);
+  G = { key: S.round + ':' + S.seed, g: newBoard(rng), rng, score: 0, shown: 0, moves: 0, busy: false, over: false, sel: null, drag: null, lastIn: performance.now(), hint: null, afterIdle: null, sent: false };
+  resetSprites(); $('mv').textContent = 0; $('sc').textContent = 0; G.sel = null;
+}
+function canPlay() { return G && !G.busy && !G.over && S && S.ph === 'round' && remLocal() > 0; }
+async function attempt(a, b) {
+  if (!canPlay()) return;
+  G.busy = true; G.sel = null; G.hint = null; G.lastIn = performance.now();
+  const mult = remLocal() <= 10000 ? 2 : 1;
+  const res = playMove(G.g, a, b, G.rng);
+  try {
+    await play(res.steps, mult);
+  } catch (e) { console.error(e); resetSprites(); }
+  if (res.ok) { G.moves++; $('mv').textContent = G.moves; room.act({ k: 's', s: G.score, m: G.moves }); }
+  G.busy = false; G.lastIn = performance.now();
+  if (G.afterIdle) { const f = G.afterIdle; G.afterIdle = null; f(); }
+}
+function cellAt(ev) {
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * COLS, y = (ev.clientY - r.top) / r.height * ROWS;
+  const c = Math.floor(x), rw = Math.floor(y); return inb(rw, c) ? [rw, c] : null;
+}
+cv.addEventListener('pointerdown', ev => {
+  if (!canPlay()) return; ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch (e) { }
+  const cell = cellAt(ev); if (!cell) return; G.lastIn = performance.now(); G.hint = null;
+  G.drag = { cell, x: ev.clientX, y: ev.clientY, done: false, wasSel: G.sel && G.sel[0] === cell[0] && G.sel[1] === cell[1] };
+});
+cv.addEventListener('pointermove', ev => {
+  const d = G && G.drag; if (!d || d.done || !canPlay()) return;
+  const dx = ev.clientX - d.x, dy = ev.clientY - d.y, th = cv.clientWidth / COLS * 0.32;
+  if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+  d.done = true; const [r, c] = d.cell, nb = Math.abs(dx) > Math.abs(dy) ? [r, c + (dx > 0 ? 1 : -1)] : [r + (dy > 0 ? 1 : -1), c];
+  if (inb(nb[0], nb[1])) { G.drag = null; attempt(d.cell, nb); }
+});
+cv.addEventListener('pointerup', ev => {
+  const d = G && G.drag; if (!d) return; G.drag = null; if (d.done || !canPlay()) return;
+  const cell = d.cell;
+  if (!G.sel) { G.sel = cell; C.Sound.play('click'); }
+  else if (G.sel[0] === cell[0] && G.sel[1] === cell[1]) G.sel = null;
+  else if (Math.abs(G.sel[0] - cell[0]) + Math.abs(G.sel[1] - cell[1]) === 1) attempt(G.sel, cell);
+  else { G.sel = cell; C.Sound.play('click'); }
+});
+cv.addEventListener('pointercancel', () => { if (G) G.drag = null; });
+
+/* ---- durum ve arayüz ---- */
+function onState() { try { onStateInner(); } finally { prevPh = S.ph; } }
+function onStateInner() {
+  const s = S; let h = '';
+  s.players.forEach((p, i) => {
+    h += '<li class="' + (p.id === s.you ? 'me' : '') + '"><span>' + (i + 1) + '.</span><span class="n">' + C.esc(p.n) + (p.w ? ' <span class="w">🏅' + p.w + '</span>' : '') + '</span><span class="rs">' + p.r + '</span><b>' + p.s + '</b></li>';
+  });
+  $('board').innerHTML = h;
+  const key = s.round + ':' + s.seed;
+  if (s.ph === 'round') {
+    $('result').hidden = true; $('chip').textContent = 'Tur ' + s.round;
+    if (!G || G.key !== key) {
+      if (s.rem > 25000) { startLocal(); C.Sound.play('start'); }
+      else { G = null; sprites.clear(); $('sc').textContent = 0; $('result').hidden = false; $('result').innerHTML = '<h2>Tur sürüyor</h2><div class="nx">Sonraki turu bekle…<br><span id="nx"></span></div>'; }
+    }
+  } else {
+    if (prevPh === 'round' && G) {
+      G.over = true; G.hint = null; G.sel = null;
+      const fin = () => { if (G.sent) return; G.sent = true; room.act({ k: 's', s: G.score, m: G.moves }); C.Sound.play('end'); if (G.score > 0 && C.getName()) C.Scores.submit('patlat', C.getName(), G.score).then(r => { C.Scores.announce(r, { once: 'patlat' }); if (recBar) recBar.refresh(); }); };
+      if (G.busy) G.afterIdle = fin; else fin();
+    }
+    showResult();
+  }
+  tick();
+}
+function showResult() {
+  const s = S, ranked = s.players.filter(p => p.r > 0);
+  let b = '<h2>' + (s.round ? 'Tur ' + s.round + ' bitti' : 'Hazır mısın?') + '</h2>';
+  if (s.round) {
+    if (ranked.length) {
+      b += '<div style="color:#8ea0c4;font-size:13px">🥇 ' + C.esc(ranked[0].n) + ' kazandı!</div>';
+      b += '<ol>' + ranked.slice(0, 8).map((p, i) => '<li class="' + (p.id === s.you ? 'me' : '') + '"><span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + C.esc(p.n) + ' <small style="color:#8ea0c4">(' + p.mv + ' hamle)</small></span><b>' + p.r + '</b></li>').join('') + '</ol>';
+    } else b += '<div style="color:#ff6b81">Kimse puan yapamadı 😅</div>';
+  } else b += '<div style="color:#8ea0c4">Tur birazdan başlıyor…</div>';
+  b += '<div class="nx" id="nx"></div>';
+  $('result').innerHTML = b; $('result').hidden = false; $('chip').textContent = 'Ara';
+}
+let lastSec = -1;
+function tick() {
+  if (!S) return;
+  const rem = S.ph === 'round' ? Math.max(0, remLocal()) : Math.max(0, S.rem - (performance.now() - recvAt));
+  if (S.ph === 'round') {
+    $('bar').style.width = (rem / S.total * 100).toFixed(1) + '%'; $('tm').textContent = Math.ceil(rem / 1000);
+    const hot = rem <= 10000 && rem > 0; $('barw').classList.toggle('hot', hot); $('x2').hidden = !hot;
+    const sec = Math.ceil(rem / 1000); if (hot && sec !== lastSec && sec <= 5 && sec > 0) C.Sound.play('tick'); lastSec = sec;
+    // ipucu: boşta kalınca
+    if (G && canPlay() && !G.hint && performance.now() - G.lastIn > 6000) { const m = findMove(G.g, true); if (m.length) { const mv = m[(Math.random() * m.length) | 0]; const ids = mv.map(([r, c]) => G.g[r][c].id); G.hint = { ids }; } }
+  } else { $('bar').style.width = '0%'; $('tm').textContent = 0; $('x2').hidden = true; $('barw').classList.remove('hot'); const nx = $('nx'); if (nx) nx.textContent = 'Sonraki tur ' + Math.ceil(rem / 1000) + ' sn içinde…'; }
+}
+setInterval(tick, 200);
+
+C.Scores.mountButton('patlat');
+const recBar = C.Scores.mountBar($('recBar'), 'patlat');
+C.Presence.start('patlat');
+</script>
+</body>
+</html>

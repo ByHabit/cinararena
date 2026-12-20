@@ -2,7 +2,7 @@
   "id": "/cinararena/",
   "name": "Çınar Arena",
   "short_name": "Arena",
-  "description": "Özel Çınar personeli için mola oyunları: yılan, kelime avı, hafıza yarışı ve İngilizce çalışma.",
+  "description": "Özel Çınar personeli için mola oyunları: renk patlat, kelime avı, hafıza yarışı ve İngilizce çalışma.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./index.html",

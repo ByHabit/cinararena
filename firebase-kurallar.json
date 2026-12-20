@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "skor": {
+      "$game": {
+        ".validate": "$game.matches(/^(patlat|yilan|kelime|hafiza|ingilizce)$/)",
+        "$period": {
+          ".validate": "$period.matches(/^(all|w[0-9]{1,6})$/)",
+          ".read": true,
+          ".indexOn": [
+            "s"
+          ],
+          "$key": {
+            ".write": "!data.exists() || newData.child('s').val() > data.child('s').val()",
+            ".validate": "newData.hasChildren(['n','s','t'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "s": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

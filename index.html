@@ -72,10 +72,10 @@ if ("serviceWorker" in navigator) {
     <div class="online"><i></i><span id="total">Bağlanılıyor…</span></div><button class="rf" id="refresh" title="Önbelleği atlayıp GitHub'daki en güncel sürümü yükler">🔄 Yenile</button><button type="button" class="rf" id="kurBtn" onclick="anaEkranaEkle()" style="display:none">&#128241; Ana Ekrana Ekle</button>
   </div>
   <div class="games">
-    <a class="game" id="g-yilan" href="yilan.html">
-      <div class="ic">🐍</div><h2>Yılan Arenası</h2>
-      <p>Slither tarzı canlı arena. Yem topla, büyü, rakiplerin gövdesine çarpmadan hayatta kal. Kimse yoksa botlar eşlik eder.</p>
-      <div class="cnt" id="c-yilan"><i></i><span>—</span></div>
+    <a class="game" id="g-patlat" href="patlat.html">
+      <div class="ic">💎</div><h2>Renk Patlat</h2>
+      <p>Renkli taşları yan yana getirip patlat. Şerit, bomba ve gökkuşağı taşlarıyla zincirleme kombo yap, 90 saniyede en yüksek puanı topla.</p>
+      <div class="cnt" id="c-patlat"><i></i><span>—</span></div>
       <span class="play">▶ Oyna</span>
     </a>
     <a class="game" id="g-kelime" href="kelime.html">
@@ -192,10 +192,10 @@ const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
 document.querySelectorAll('.game').forEach(a => a.addEventListener('pointerdown', () => C.Sound.play('click')));
 const $ = id => document.getElementById(id);
 $('lg').src = C.LOGO;
-['yilan', 'kelime', 'hafiza', 'ingilizce'].forEach(g => { $('g-' + g).href = C.link(g + '.html'); });
+['patlat', 'kelime', 'hafiza', 'ingilizce'].forEach(g => { $('g-' + g).href = C.link(g + '.html'); });
 function setCounts(c) {
   let total = 0;
-  for (const g of ['yilan', 'kelime', 'hafiza', 'ingilizce']) {
+  for (const g of ['patlat', 'kelime', 'hafiza', 'ingilizce']) {
     const n = c[g] || 0; total += n;
     const el = $('c-' + g); el.className = 'cnt' + (n ? ' on' : '');
     el.innerHTML = '<i></i>' + (n ? '<span><b>' + n + '</b> ' + (g === 'ingilizce' ? 'kişi çalışıyor' : 'oyuncu içeride') + '</span>' : '<span>Şu an kimse yok · ilk sen gir!</span>');
@@ -212,7 +212,7 @@ function refreshNow() {
 }
 $('refresh').addEventListener('click', refreshNow);
 if (/[?&]_v=\d+/.test(location.search)) { const b = $('refresh'); b.textContent = '✓ Güncel sürüm'; b.classList.add('ok'); setTimeout(() => { b.textContent = '🔄 Yenile'; b.classList.remove('ok'); }, 2500); }
-C.Scores.mount($('scHub'), { games: ['yilan', 'kelime', 'hafiza', 'ingilizce'] });
+C.Scores.mount($('scHub'), { games: ['patlat', 'kelime', 'hafiza', 'ingilizce'] });
 C.Presence.start('hub', setCounts);
 </script>
 </body>

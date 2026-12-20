@@ -79,7 +79,7 @@
       function asHost(my, p) {
         const conns = new Map();
         const compute = () => {
-          const c = { hub: 0, yilan: 0, kelime: 0, hafiza: 0, ingilizce: 0 };
+          const c = { hub: 0, patlat: 0, kelime: 0, hafiza: 0, ingilizce: 0 };
           if (game in c) c[game]++;
           for (const g of conns.values()) if (g in c) c[g]++;
           return c;
@@ -355,12 +355,19 @@
       join() { tone(520, 0.08, { type: 'triangle', vol: 0.1 }); tone(780, 0.1, { type: 'triangle', vol: 0.1, delay: 0.07 }); },
       eat() { tone(520 + Math.random() * 220, 0.07, { type: 'sine', vol: 0.09, to: 980 }); },
       kill() { [392, 523.25, 659.25].forEach((f, i) => tone(f, 0.16, { type: 'square', vol: 0.08, delay: i * 0.06 })); noise(0.18, { vol: 0.1, freq: 1800 }); },
+      swap() { tone(480, 0.07, { type: 'triangle', vol: 0.1, to: 720 }); },
+      gem(n) { const sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5], f = sc[Math.max(0, Math.min(sc.length - 1, (n | 0) - 1))]; tone(f, 0.22, { type: 'triangle', vol: 0.16 }); tone(f * 2, 0.14, { type: 'sine', vol: 0.06 }); noise(0.07, { vol: 0.06, freq: 4500 }); },
+      stripe() { tone(260, 0.32, { type: 'sawtooth', vol: 0.08, to: 1500 }); noise(0.3, { vol: 0.12, freq: 2500 }); tone(880, 0.2, { type: 'triangle', vol: 0.1, delay: 0.12 }); },
+      boom() { noise(0.42, { vol: 0.28, freq: 700, type: 'lowpass' }); tone(150, 0.4, { type: 'sine', vol: 0.28, to: 38 }); tone(660, 0.12, { type: 'square', vol: 0.05, to: 200 }); },
+      rainbow() { [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.12, delay: i * 0.05 })); noise(0.5, { vol: 0.08, freq: 6000, delay: 0.1 }); },
+      big(n) { const k = Math.max(4, Math.min(8, n | 0)) - 4, base = [392, 440, 523.25, 659.25, 784][k]; [1, 1.26, 1.5, 2].slice(0, 2 + Math.min(2, k)).forEach((m, i) => tone(base * m, 0.3, { type: 'triangle', vol: 0.15, delay: i * 0.06 })); tone(base / 2, 0.45, { type: 'sine', vol: 0.2, to: base / 4 }); noise(0.2 + k * 0.05, { vol: 0.1 + k * 0.02, freq: 3000 }); },
+      shuffle() { tone(300, 0.45, { type: 'triangle', vol: 0.08, to: 900 }); tone(900, 0.3, { type: 'triangle', vol: 0.06, to: 400, delay: 0.2 }); },
       die() { tone(420, 0.55, { type: 'sawtooth', vol: 0.14, to: 55 }); noise(0.35, { vol: 0.14, freq: 900, type: 'lowpass' }); }
     };
-    function play(name) {
+    function play(name, arg) {
       if (!ctx || muted || !FX[name]) return;
       const now = performance.now(); if (name === 'eat' && now - (lastAt.eat || 0) < 70) return; lastAt[name] = now;
-      try { FX[name](); } catch (e) { }
+      try { FX[name](arg); } catch (e) { }
     }
     function setMuted(m) {
       muted = !!m; try { localStorage.setItem('cinar-mute', muted ? '1' : '0'); } catch (e) { }
@@ -457,7 +464,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
   const Scores = (() => {
     const DB = (qs.get('skordb') || SCORE_DB).replace(/\/+$/, '');
     const GAMES = {
-      yilan: { t: 'Yılan', e: '🐍', note: 'Ölçüt: tek canda ulaşılan en yüksek uzunluk' },
+      patlat: { t: 'Renk Patlat', e: '💎', note: 'Ölçüt: tek turda yapılan en yüksek puan' },
       kelime: { t: 'Kelime', e: '🔤', note: 'Ölçüt: bir oturumdaki toplam puan' },
       hafiza: { t: 'Hafıza', e: '🧠', note: 'Ölçüt: bir oturumdaki toplam puan' },
       ingilizce: { t: 'İngilizce', e: '🇬🇧', note: 'Ölçüt: toplam XP (haftalıkta o haftaki XP)' }
@@ -574,7 +581,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
     function mount(el, opt) {
       scCss(); opt = opt || {};
       const games = opt.games || null;
-      let game = opt.game || (games && games[0]) || 'yilan', per = opt.period || 'w', more = false, tok = 0;
+      let game = opt.game || (games && games[0]) || 'patlat', per = opt.period || 'w', more = false, tok = 0;
       el.classList.add('cn-sc');
       el.innerHTML =
         '<div class="cn-sc-h"><b>🏆 Rekorlar</b><span class="cn-sc-tabs"><button data-p="w" title="Pazartesi günü sıfırlanır">Bu hafta</button><button data-p="all">Tüm zamanlar</button></span></div>' +
