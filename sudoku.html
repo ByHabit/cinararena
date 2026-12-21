@@ -77,6 +77,7 @@ if ("serviceWorker" in navigator) {
   .s-opt{display:flex;align-items:center;gap:8px;font-size:13px;color:#c8d4f2;margin:6px 0;text-align:left}
   .s-opt input{width:18px;height:18px;accent-color:#d9a032}
   .cn-card{max-height:96vh;overflow-y:auto}
+  @media(max-width:480px){#lg{display:none}.cn-top{padding-right:100px}}
   .cn-board li{align-items:center}
   .cn-board .pg{flex:1;max-width:70px;height:6px;border-radius:4px;background:#0a1020;overflow:hidden;margin:0 6px}
   .cn-board .pg i{display:block;height:100%;background:linear-gradient(90deg,#d9a032,#f6d77a)}
@@ -133,17 +134,20 @@ if ("serviceWorker" in navigator) {
   <div class="cn-card">
     <img id="lg2" alt="">
     <h1>Sudoku</h1>
-    <p style="margin:2px 0 8px">Tek çözümlü, mantıkla çözülen bulmacalar.<br>Yalnız oyna ya da herkesle aynı bulmacada yarış.</p>
+    <p style="margin:2px 0 8px">Tek çözümlü, mantıkla çözülen bulmacalar.</p>
     <div id="recBar"></div>
     <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center;margin-top:10px">
-    <button class="cn-btn" id="joinBtn" style="width:100%;margin-top:10px">🏁 Yarışa katıl</button>
-    <div class="s-sec">TEK BAŞINA</div>
+    <div class="s-sec" style="margin-top:14px">TEK BAŞINA</div>
     <div class="s-lv" id="lvBtns"></div>
-    <button class="cn-btn ghost" id="playBtn" style="width:100%">▶ Seçili seviyede başla</button>
+    <button class="cn-btn" id="playBtn" style="width:100%">▶ Tek başıma oyna</button>
     <button class="cn-btn ghost" id="dailyBtn" style="width:100%;margin-top:6px"></button>
     <button class="cn-btn ghost" id="resumeBtn" style="width:100%;margin-top:6px" hidden></button>
+    <button class="cn-btn ghost" id="resume2Btn" style="width:100%;margin-top:6px" hidden></button>
     <label class="s-opt"><input type="checkbox" id="optLim"> 3 hata sınırı (3. hatada oyun biter)</label>
     <label class="s-opt"><input type="checkbox" id="optHi" checked> Aynı sayıları ve satır/sütunu vurgula</label>
+    <div class="s-sec">HERKESLE YARIŞ</div>
+    <button class="cn-btn ghost" id="joinBtn" style="width:100%">🏁 Yarışa katıl</button>
+    <div style="font-size:12px;color:#8ea0c4;margin-top:6px;line-height:1.45;text-align:left">Herkes aynı bulmacayı çözer. Seviyeyi tur belirler (Kolay, Orta, Zor… sırayla), buradaki seçim geçmez.</div>
     <div class="cn-status" id="status"></div>
   </div>
 </div>
@@ -339,7 +343,7 @@ $('optLim').onchange = $('optHi').onchange = () => { opts = { lim: $('optLim').c
 let mode = 'solo', S = null, recvAt = 0, Pz = null, selLv = 1, prevPh = '', lastProgSent = 0;
 const room = C.createRoom({
   game: 'sudoku', getName: () => C.getName(), logic: sudokuLogic,
-  onStatus: t => { $('status').textContent = t; $('badge').textContent = t; },
+  onStatus: t => { $('status').textContent = t + (/ulaşılamadı|Bağlanılıyor|bağlanılıyor/.test(t) ? '  (Beklemek istemezsen yukarıdan tek başına oynayabilirsin.)' : ''); $('badge').textContent = t; },
   onRole: r => { if (r) $('start').hidden = true; },
   onOffline: () => { $('joinBtn').disabled = false; },
   onState: s => { S = s; recvAt = performance.now(); if (mode === 'race') onRaceState(); },
@@ -362,11 +366,17 @@ const elapsed = () => Pz ? Pz.el + (Pz.running ? performance.now() - Pz.t0 : 0) 
 function startPuzzle(p) {
   Pz = p; Pz.running = true; Pz.t0 = performance.now(); $('result').hidden = true; $('result').classList.remove('solid'); $('start').hidden = true; p.paused = false; $('bPause').textContent = '⏸'; $('bPause').disabled = false; $('hmsg').textContent = ''; $('hmsg').className = '';
   $('lvChip').textContent = (p.daily ? '📅 ' : '') + LV_NAMES[p.level]; $('miMax').textContent = !p.race && opts.lim ? ' /3' : '';
-  document.body.classList.toggle('solo', !p.race); $('remChip').hidden = !p.race; $('bMenu').textContent = p.race ? '⏭ Bu bulmacayı bırak' : '☰ Menü';
+  document.body.classList.toggle('solo', !p.race); $('remChip').hidden = !p.race; $('bMenu').textContent = p.race ? '⏭ Pas geç, sonraki bulmaca' : '☰ Menü';
   renderBoard(); renderStats(); C.Sound.play('start'); if (!p.race) saveGame();
 }
+function clearRaceCopy() { store.set('save2', null); }
 function saveGame() {
-  if (Pz && Pz.race) { if (Pz.done || Pz.over) store.set('rsave', null); else store.set('rsave', { key: Pz.rkey, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: elapsed() }); return; }
+  if (Pz && Pz.race) {
+    if (Pz.done || Pz.over) { store.set('rsave', null); clearRaceCopy(); return; }
+    const sv = { key: Pz.rkey, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: elapsed() }; store.set('rsave', sv);
+    store.set('save2', { level: Pz.level, seed: Pz.seed, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: sv.el, daily: false });   // oda kopmasına karşı: menüden tek başına sürdürülebilir
+    return;
+  }
   if (!Pz) return;
   if (Pz.done || Pz.over) { store.set('save', null); return; }
   store.set('save', { level: Pz.level, seed: Pz.seed, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: elapsed(), daily: Pz.daily, lim: opts.lim });
@@ -518,6 +528,7 @@ function refreshMenu() {
   const di = dailyInfo(), done = stats.daily === new Date().toDateString();
   $('dailyBtn').textContent = '📅 Günün bulmacası (' + LV_NAMES[di.lv] + ')' + (done ? ' ✔ tamamlandı' : '') + (stats.streak ? ' · seri ' + stats.streak : '');
   const sv = store.get('save', null); $('resumeBtn').hidden = !sv; if (sv) $('resumeBtn').textContent = '↩ Kaldığın yerden devam et (' + LV_NAMES[sv.level] + ' · ' + mmss(sv.el / 1000) + ')';
+  const s2 = store.get('save2', null); $('resume2Btn').hidden = !s2; if (s2) $('resume2Btn').textContent = '↩ Yarıştaki bulmacana devam et (' + LV_NAMES[s2.level] + ' · ' + mmss(s2.el / 1000) + ')';
 }
 function showMenu() { if (Pz && !Pz.race && Pz.running) { Pz.el = elapsed(); Pz.running = false; saveGame(); } $('result').hidden = true; refreshMenu(); $('start').hidden = false; }
 $('bMenu').onclick = () => { if (Pz && Pz.race) skipRound(); else showMenu(); };
@@ -526,7 +537,8 @@ function needName() { const n = C.cleanName($('nameIn').value); C.setName(n); $(
 function startSolo(lv, seed, daily) { mode = 'solo'; needName(); startPuzzle(newState(lv, seed || ((Math.random() * 1e9) | 0), { daily: !!daily })); }
 $('playBtn').onclick = () => startSolo(selLv);
 $('dailyBtn').onclick = () => { const d = dailyInfo(); startSolo(d.lv, d.seed, true); };
-$('resumeBtn').onclick = () => { const sv = store.get('save', null); if (!sv) return; mode = 'solo'; needName(); const p = newState(sv.level, sv.seed, { daily: sv.daily }); p.vals = sv.vals; p.notes = sv.notes; p.mist = sv.mist; p.hints = sv.hints; p.el = sv.el; startPuzzle(p); Pz.el = sv.el; };
+function resumeFrom(key) { const sv = store.get(key, null); if (!sv) return; mode = 'solo'; needName(); const p = newState(sv.level, sv.seed, { daily: sv.daily }); p.vals = sv.vals; p.notes = sv.notes; p.mist = sv.mist; p.hints = sv.hints; p.el = sv.el; if (key === 'save2') store.set('save2', null); startPuzzle(p); Pz.el = sv.el; }
+$('resumeBtn').onclick = () => resumeFrom('save'); $('resume2Btn').onclick = () => resumeFrom('save2');
 document.addEventListener('visibilitychange', () => { if (document.hidden && Pz && !Pz.done && !Pz.over && Pz.running && $('start').hidden) pauseGame(true); });
 function renderStats() {
   let h = '<table class="s-stat"><tr><th></th><th>Çözülen</th><th>En iyi</th><th>Puan</th></tr>';
@@ -543,7 +555,9 @@ function raceInner() {
   const key = s.round + ':' + s.seed;
   if (s.ph === 'round') {
     if (!Pz || Pz.rkey !== key) {
+      if (Pz && Pz.race && !Pz.done && !Pz.over) { Pz.el = elapsed(); saveGame(); $('hmsg').textContent = ''; }      // eski bulmaca tek kişilik kayıtta kalır
       const p = newState(s.level, s.seed, { race: true, rkey: key }), sv = store.get('rsave', null);
+      if (sv && sv.key !== key) store.set('rsave', null);
       if (sv && sv.key === key) { p.vals = sv.vals; p.notes = sv.notes; p.mist = sv.mist; p.hints = sv.hints; p.el = sv.el; }   // yenilemede kaldığın yerden devam
       startPuzzle(p); Pz.el = p.el; $('hmsg').textContent = sv && sv.key === key ? 'Kaldığın yerden devam ediyorsun.' : 'Yarış başladı! Aynı bulmaca herkeste. Süre yok, acele etme; hız yalnız bonus puan.';
     }
@@ -558,7 +572,7 @@ function showRaceDone() {
   const p = Pz; $('result').innerHTML = '<h2>🎉 Bitirdin!</h2><div class="big">' + p.fin.score + '</div><div class="sub">puan · ' + mmss(p.fin.secs) + ' · ' + p.mist + ' hata<br>Diğer oyuncuların bitirmesi bekleniyor. Yeni tur hepsi bitirince başlar.<br>Sağdaki listeden canlı takip edebilirsin.</div>';
   setTimeout(() => { if (Pz === p && S && S.ph === 'round') $('result').hidden = false; }, 1100);
 }
-function skipRound() { if (!Pz || !Pz.race || Pz.done || Pz.over) return; if (!confirm('Bu bulmacayı bırakıp sonraki tura geçmek istiyor musun?')) return; Pz.over = true; Pz.running = false; room.act({ k: 'x' }); store.set('rsave', null); $('result').innerHTML = '<h2>⏭ Bulmaca bırakıldı</h2><div class="sub">Diğerlerinin bitirmesi bekleniyor, sonra yeni tur başlar.</div>'; $('result').hidden = false; }
+function skipRound() { if (!Pz || !Pz.race || Pz.done || Pz.over) return; if (!confirm('Bu bulmacayı yarıda bırakıp sonraki bulmacaya geçmek istiyor musun? (Puan almazsın; tur herkes bitirince yenilenir.)')) return; clearRaceCopy(); Pz.over = true; Pz.running = false; room.act({ k: 'x' }); store.set('rsave', null); $('result').innerHTML = '<h2>⏭ Bulmaca bırakıldı</h2><div class="sub">Diğerlerinin bitirmesi bekleniyor, sonra yeni tur başlar.</div>'; $('result').hidden = false; }
 function showRaceResult() {
   const s = S, fin = s.players.filter(p => p.f); let b = '<h2>' + (s.round ? 'Tur ' + s.round + ' bitti' : 'Hazır mısın?') + '</h2>';
   if (s.round) {
@@ -580,6 +594,8 @@ refreshMenu(); renderStats();
 C.Scores.mountButton('sudoku');
 const recBar = C.Scores.mountBar($('recBar'), 'sudoku');
 C.Presence.start('sudoku');
+/* Kupa ve ses düğmeleri sayı tuşlarının üstüne binmesin: sayfanın üstüne, kaydırınca kaybolacak şekilde al */
+document.querySelectorAll('body > button').forEach(b => { b.style.position = 'absolute'; b.style.bottom = 'auto'; b.style.top = '10px'; b.style.right = b.title === 'Rekor tablosu' ? '62px' : '14px'; });
 </script>
 </body>
 </html>
