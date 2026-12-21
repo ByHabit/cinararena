@@ -88,6 +88,12 @@ if ("serviceWorker" in navigator) {
   .s-stat th{color:#8ea0c4;font-size:11px;font-weight:700}.s-stat td:first-child{text-align:left;color:#f6d77a;font-weight:700}
   body.solo #raceBox,body.solo #chat{display:none}
   body:not(.solo) #soloBox{display:none}
+  #dlg{position:fixed;inset:0;z-index:140;background:rgba(2,4,10,.8);display:flex;align-items:center;justify-content:center;padding:18px}
+  #dlg[hidden]{display:none}
+  #dlg .box{width:min(380px,100%);background:#0e1424;border:1px solid rgba(246,215,122,.4);border-radius:16px;padding:20px;text-align:center}
+  #dlg h3{margin:0 0 8px;color:#f6d77a;font-size:18px}#dlg p{margin:0 0 14px;color:#c8d4f2;font-size:14px;line-height:1.5}
+  #dlg button{display:block;width:100%;margin-top:8px}
+  .s-lv button.sv::after{content:' ●';color:#80ed99;font-size:10px;vertical-align:middle}
   #cf{position:fixed;inset:0;pointer-events:none;z-index:110;width:100%;height:100%}
 </style>
 </head>
@@ -141,8 +147,6 @@ if ("serviceWorker" in navigator) {
     <div class="s-lv" id="lvBtns"></div>
     <button class="cn-btn" id="playBtn" style="width:100%">▶ Tek başıma oyna</button>
     <button class="cn-btn ghost" id="dailyBtn" style="width:100%;margin-top:6px"></button>
-    <button class="cn-btn ghost" id="resumeBtn" style="width:100%;margin-top:6px" hidden></button>
-    <button class="cn-btn ghost" id="resume2Btn" style="width:100%;margin-top:6px" hidden></button>
     <label class="s-opt"><input type="checkbox" id="optLim"> 3 hata sınırı (3. hatada oyun biter)</label>
     <label class="s-opt"><input type="checkbox" id="optHi" checked> Aynı sayıları ve satır/sütunu vurgula</label>
     <div class="s-sec">HERKESLE YARIŞ</div>
@@ -151,6 +155,7 @@ if ("serviceWorker" in navigator) {
     <div class="cn-status" id="status"></div>
   </div>
 </div>
+<div id="dlg" hidden><div class="box"><h3 id="dT"></h3><p id="dP"></p><div id="dB"></div></div></div>
 <canvas id="cf"></canvas>
 
 <script>document.write('<script src="cinar.js'+(/[?&]_v=\d+/.test(location.search)?'?'+location.search.match(/_v=\d+/)[0]:'')+'"><\/script>')</script>
@@ -369,6 +374,7 @@ function startPuzzle(p) {
   document.body.classList.toggle('solo', !p.race); $('remChip').hidden = !p.race; $('bMenu').textContent = p.race ? '⏭ Pas geç, sonraki bulmaca' : '☰ Menü';
   renderBoard(); renderStats(); C.Sound.play('start'); if (!p.race) saveGame();
 }
+const skey = (lv, daily) => daily ? 'sv_daily' : 'sv_l' + lv;
 function clearRaceCopy() { store.set('save2', null); }
 function saveGame() {
   if (Pz && Pz.race) {
@@ -378,8 +384,9 @@ function saveGame() {
     return;
   }
   if (!Pz) return;
-  if (Pz.done || Pz.over) { store.set('save', null); return; }
-  store.set('save', { level: Pz.level, seed: Pz.seed, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: elapsed(), daily: Pz.daily, lim: opts.lim });
+  const k = skey(Pz.level, Pz.daily);
+  if (Pz.done || Pz.over) { store.set(k, null); return; }
+  store.set(k, { level: Pz.level, seed: Pz.seed, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: elapsed(), daily: Pz.daily, lim: opts.lim });
 }
 function conflicts(vals) {
   const bad = new Set();
@@ -527,18 +534,32 @@ function refreshMenu() {
   $('lvBtns').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.l === selLv));
   const di = dailyInfo(), done = stats.daily === new Date().toDateString();
   $('dailyBtn').textContent = '📅 Günün bulmacası (' + LV_NAMES[di.lv] + ')' + (done ? ' ✔ tamamlandı' : '') + (stats.streak ? ' · seri ' + stats.streak : '');
-  const sv = store.get('save', null); $('resumeBtn').hidden = !sv; if (sv) $('resumeBtn').textContent = '↩ Kaldığın yerden devam et (' + LV_NAMES[sv.level] + ' · ' + mmss(sv.el / 1000) + ')';
-  const s2 = store.get('save2', null); $('resume2Btn').hidden = !s2; if (s2) $('resume2Btn').textContent = '↩ Yarıştaki bulmacana devam et (' + LV_NAMES[s2.level] + ' · ' + mmss(s2.el / 1000) + ')';
+  $('lvBtns').querySelectorAll('button').forEach(b => b.classList.toggle('sv', !!store.get(skey(+b.dataset.l, false), null)));
 }
 function showMenu() { if (Pz && !Pz.race && Pz.running) { Pz.el = elapsed(); Pz.running = false; saveGame(); } $('result').hidden = true; refreshMenu(); $('start').hidden = false; }
 $('bMenu').onclick = () => { if (Pz && Pz.race) skipRound(); else showMenu(); };
 $('lvBtns').onclick = e => { const b = e.target.closest('button'); if (b) { selLv = +b.dataset.l; refreshMenu(); } };
 function needName() { const n = C.cleanName($('nameIn').value); C.setName(n); $('nameIn').value = n; }
 function startSolo(lv, seed, daily) { mode = 'solo'; needName(); startPuzzle(newState(lv, seed || ((Math.random() * 1e9) | 0), { daily: !!daily })); }
-$('playBtn').onclick = () => startSolo(selLv);
-$('dailyBtn').onclick = () => { const d = dailyInfo(); startSolo(d.lv, d.seed, true); };
+function ask(title, text, labels) {
+  return new Promise(res => {
+    $('dT').textContent = title; $('dP').innerHTML = text; $('dB').innerHTML = '';
+    labels.forEach((l, i) => { const b = document.createElement('button'); b.className = 'cn-btn' + (i === 0 ? '' : ' ghost'); b.textContent = l; b.onclick = () => { $('dlg').hidden = true; res(i); }; $('dB').appendChild(b); });
+    $('dlg').hidden = false;
+  });
+}
+async function launch(lv, daily) {
+  const key = skey(lv, daily), sv = store.get(key, null), d = daily ? dailyInfo() : null;
+  if (sv && !(daily && sv.seed !== d.seed)) {
+    const pz = generate(sv.seed, sv.level).puzzle, filled = sv.vals.filter((v, i) => v && !pz[i]).length, left = pz.filter(v => !v).length;
+    const c = await ask('Yarım kalan oyunun var', (daily ? 'Günün bulmacası' : LV_NAMES[lv]) + ' · geçen süre <b>' + mmss(sv.el / 1000) + '</b> · ' + left + ' boş hücrenin ' + filled + ' tanesini doldurdun.<br>Ne yapmak istersin?', ['↩ Kaldığın yerden devam et', '🆕 Yeni oyun', 'Vazgeç']);
+    if (c === 0) return resumeFrom(key); if (c !== 1) return;
+  }
+  if (daily) startSolo(d.lv, d.seed, true); else startSolo(lv);
+}
+$('playBtn').onclick = () => launch(selLv, false);
+$('dailyBtn').onclick = () => launch(dailyInfo().lv, true);
 function resumeFrom(key) { const sv = store.get(key, null); if (!sv) return; mode = 'solo'; needName(); const p = newState(sv.level, sv.seed, { daily: sv.daily }); p.vals = sv.vals; p.notes = sv.notes; p.mist = sv.mist; p.hints = sv.hints; p.el = sv.el; if (key === 'save2') store.set('save2', null); startPuzzle(p); Pz.el = sv.el; }
-$('resumeBtn').onclick = () => resumeFrom('save'); $('resume2Btn').onclick = () => resumeFrom('save2');
 document.addEventListener('visibilitychange', () => { if (document.hidden && Pz && !Pz.done && !Pz.over && Pz.running && $('start').hidden) pauseGame(true); });
 function renderStats() {
   let h = '<table class="s-stat"><tr><th></th><th>Çözülen</th><th>En iyi</th><th>Puan</th></tr>';
@@ -547,7 +568,10 @@ function renderStats() {
 }
 
 /* --- yarış modu --- */
-$('joinBtn').onclick = () => { mode = 'race'; needName(); $('joinBtn').disabled = true; document.body.classList.remove('solo'); Pz = null; room.start(); };
+$('joinBtn').onclick = async () => {
+  const s2 = store.get('save2', null);
+  if (s2) { const c = await ask('Yarıştan kalan bulmacan var', LV_NAMES[s2.level] + ' · geçen süre <b>' + mmss(s2.el / 1000) + '</b>.<br>Oda yenilenmiş; o bulmacaya tek başına devam edebilir ya da yeni yarışa katılabilirsin.', ['↩ O bulmacaya devam et', '🏁 Yeni yarışa katıl', 'Vazgeç']); if (c === 0) return resumeFrom('save2'); if (c !== 1) return; store.set('save2', null); }
+  mode = 'race'; needName(); $('joinBtn').disabled = true; document.body.classList.remove('solo'); Pz = null; room.start(); };
 function onRaceState() { try { raceInner(); } finally { prevPh = S.ph; } }
 function raceInner() {
   const s = S; document.body.classList.remove('solo');
@@ -590,6 +614,7 @@ setInterval(() => { if (Pz) $('tm').textContent = mmss(elapsed() / 1000); raceTi
 addEventListener('pagehide', () => { if (Pz) { Pz.el = elapsed(); saveGame(); } });
 setInterval(() => { if (mode === 'race' && Pz && Pz.race && !Pz.done && !Pz.over && S && S.ph === 'round') room.act({ k: 'p', n: filledCorrect(), e: Pz.mist }); }, 60000);   // "buradayım" sinyali
 
+(function migrate() { const o = store.get('save', null); if (o) { if (!store.get(skey(o.level, o.daily), null)) store.set(skey(o.level, o.daily), o); store.set('save', null); } })();
 refreshMenu(); renderStats();
 C.Scores.mountButton('sudoku');
 const recBar = C.Scores.mountBar($('recBar'), 'sudoku');
