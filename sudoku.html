@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10182E">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./ikon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* Servis calisani: hicbir seyi onbellege almaz, sadece kurulum sartini saglar. */
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+}
+</script>
+<title>Sudoku · Çınar Arena</title>
+<style>
+  button{touch-action:manipulation;font-family:inherit}
+  .s-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .s-chip{display:inline-block;padding:4px 12px;border-radius:20px;background:rgba(246,215,122,.12);border:1px solid rgba(246,215,122,.4);color:#f6d77a;font-size:13px;font-weight:700;white-space:nowrap}
+  .s-chip.dim{background:rgba(120,160,255,.08);border-color:rgba(120,160,255,.3);color:#9db4e6}
+  .s-tm{font-size:26px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em;min-width:70px;text-align:center}
+  .s-mi{font-size:14px;color:#c8d4f2;white-space:nowrap}.s-mi b{color:#ff6b81}
+  .s-wrap{position:relative;max-width:520px;margin:0 auto}
+  #sb{container-type:inline-size;display:grid;grid-template-columns:repeat(9,1fr);width:100%;aspect-ratio:1;background:#0a1020;border:2px solid #4a5d8f;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
+  .c{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #1d2a4a;cursor:pointer;font-size:min(6.2vw,34px);font-size:6.4cqw;font-weight:600;color:#f6d77a;-webkit-tap-highlight-color:transparent}
+  .c.g{color:#dbe5ff;font-weight:700}
+  .c.r2{border-bottom:2px solid #4a5d8f}.c.c2{border-right:2px solid #4a5d8f}
+  .c.pe{background:rgba(120,160,255,.10)}
+  .c.sm{background:rgba(246,215,122,.24)}
+  .c.sel{background:rgba(246,215,122,.42);box-shadow:inset 0 0 0 2px #f6d77a}
+  .c.cf{color:#ff6b81}.c.wr{color:#ff6b81;background:rgba(255,107,129,.16)}
+  .c.hint{animation:hn .9s infinite;box-shadow:inset 0 0 0 3px #80ed99}
+  @keyframes hn{50%{background:rgba(128,237,153,.35)}}
+  .c.wave{animation:wv .55s ease both}
+  @keyframes wv{40%{background:rgba(128,237,153,.55);transform:scale(1.12);z-index:2}}
+  .c .nt{display:grid;grid-template-columns:repeat(3,1fr);width:92%;height:92%;font-size:2.7cqw;font-weight:600;color:#8ea0c4;line-height:1}
+  .c .nt i{font-style:normal;display:flex;align-items:center;justify-content:center}
+  .c .nt i.h{color:#f6d77a;font-weight:800}
+  .s-tools{display:flex;gap:6px;margin:10px auto 8px;max-width:520px}
+  .s-tools button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;border:1px solid #2b3a63;background:#0a1020;color:#c8d4f2;font-size:11px;font-weight:600;cursor:pointer;position:relative}
+  .s-tools button span{font-size:19px;line-height:1.1}
+  .s-tools button.on{border-color:#f6d77a;background:rgba(246,215,122,.16);color:#f6d77a}
+  .s-tools button:disabled{opacity:.4}
+  .s-tools button em{position:absolute;top:2px;right:6px;font-style:normal;font-size:10px;color:#f6d77a;font-weight:800}
+  .s-pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;max-width:520px;margin:0 auto}
+  .s-pad button{position:relative;padding:8px 0 5px;border-radius:12px;border:1px solid #2b3a63;background:linear-gradient(#17223f,#0e1630);color:#fff;font-size:24px;font-weight:700;cursor:pointer}
+  .s-pad button small{display:block;font-size:10px;font-weight:600;color:#8ea0c4;margin-top:1px}
+  .s-pad button.done{opacity:.25;pointer-events:none}
+  .s-pad button.lock{border-color:#f6d77a;box-shadow:0 0 0 2px rgba(246,215,122,.35)}
+  .s-pad.note button{color:#9db4e6}
+  #hmsg{min-height:34px;max-width:520px;margin:8px auto 0;font-size:13.5px;color:#9be7ad;text-align:center;line-height:1.4}
+  #hmsg.bad{color:#ff8fa3}
+  .s-res{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,10,20,.92);border-radius:10px;padding:14px;text-align:center;overflow:auto;z-index:5}
+  .s-res[hidden]{display:none}
+  .s-res h2{margin:4px 0 6px;color:#f6d77a;font-size:24px}
+  .s-res .big{font-size:40px;font-weight:900;color:#80ed99;margin:2px 0}
+  .s-res .sub{color:#9db4e6;font-size:14px;line-height:1.5}
+  .s-res ol{list-style:none;padding:0;margin:8px auto;width:100%;max-width:340px;text-align:left}
+  .s-res li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1d2a4a;font-size:14px}
+  .s-res li.me{color:#f6d77a}.s-res li small{color:#8ea0c4}
+  .s-res .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+  .s-res .row .cn-btn{font-size:15px;padding:10px 16px}
+  .s-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}
+  .s-lv button{padding:9px 0;border-radius:10px;border:1px solid #2b3a63;background:#0a1020;color:#c8d4f2;font-size:13px;font-weight:700;cursor:pointer}
+  .s-lv button.on{border-color:#f6d77a;background:rgba(246,215,122,.16);color:#f6d77a}
+  .s-sec{margin:12px 0 4px;font-size:11px;letter-spacing:.14em;color:#8ea0c4;font-weight:700;text-align:left}
+  .s-opt{display:flex;align-items:center;gap:8px;font-size:13px;color:#c8d4f2;margin:6px 0;text-align:left}
+  .s-opt input{width:18px;height:18px;accent-color:#d9a032}
+  .cn-card{max-height:96vh;overflow-y:auto}
+  .cn-board li{align-items:center}
+  .cn-board .pg{flex:1;max-width:70px;height:6px;border-radius:4px;background:#0a1020;overflow:hidden;margin:0 6px}
+  .cn-board .pg i{display:block;height:100%;background:linear-gradient(90deg,#d9a032,#f6d77a)}
+  .cn-board .fn{color:#80ed99;font-weight:800;font-size:12px;min-width:44px;text-align:right}
+  .cn-board .w{font-size:11px;color:#8ea0c4;margin-left:2px}
+  .s-stat{width:100%;border-collapse:collapse;font-size:13px}
+  .s-stat td,.s-stat th{padding:5px 4px;border-bottom:1px solid #1d2a4a;text-align:center;color:#c8d4f2}
+  .s-stat th{color:#8ea0c4;font-size:11px;font-weight:700}.s-stat td:first-child{text-align:left;color:#f6d77a;font-weight:700}
+  body.solo #raceBox,body.solo #chat{display:none}
+  body:not(.solo) #soloBox{display:none}
+  #cf{position:fixed;inset:0;pointer-events:none;z-index:110;width:100%;height:100%}
+</style>
+</head>
+<body class="solo">
+<div class="cn-wrap">
+  <div class="cn-top">
+    <a class="cn-back" id="back" href="index.html">← Ana menü</a>
+    <img id="lg" alt="">
+    <h1>Sudoku</h1>
+    <span class="cn-badge" id="badge"></span>
+  </div>
+  <div class="cn-grid">
+    <div class="cn-panel">
+      <div class="s-top">
+        <span class="s-chip" id="lvChip">—</span>
+        <span class="s-tm" id="tm">0:00</span>
+        <span class="s-mi">Hata <b id="mi">0</b><span id="miMax"></span></span>
+        <span class="s-chip dim" id="remChip" hidden></span>
+      </div>
+      <div class="s-wrap">
+        <div id="sb"></div>
+        <div class="s-res" id="result" hidden></div>
+      </div>
+      <div class="s-tools">
+        <button id="bUndo"><span>↩️</span>Geri al</button>
+        <button id="bErase"><span>⌫</span>Sil</button>
+        <button id="bNote"><span>✏️</span>Not</button>
+        <button id="bHint"><span>💡</span>İpucu<em id="hc"></em></button>
+        <button id="bAuto"><span>🗒️</span>Tüm notlar</button>
+      </div>
+      <div class="s-pad" id="pad"></div>
+      <div id="hmsg"></div>
+      <div style="text-align:center;margin-top:8px"><button class="cn-btn ghost" id="bMenu" style="padding:7px 16px;font-size:13px">☰ Menü</button></div>
+    </div>
+    <div class="cn-side">
+      <div class="cn-panel" id="raceBox"><h3>🏁 YARIŞ DURUMU</h3><ol class="cn-board" id="board"></ol><div style="font-size:12px;color:#8ea0c4;margin-top:8px;line-height:1.5">Çubuk: doğru doldurulan hücreler. Aynı bulmaca herkeste aynı; önce bitiren değil, <b style="color:#c8d4f2">puanı yüksek olan</b> kazanır (hız + az hata + az ipucu).</div></div>
+      <div class="cn-panel" id="soloBox"><h3>📊 İSTATİSTİKLERİM</h3><div id="stats"></div></div>
+      <div class="cn-panel" id="chat"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cn-overlay" id="start">
+  <div class="cn-card">
+    <img id="lg2" alt="">
+    <h1>Sudoku</h1>
+    <p style="margin:2px 0 8px">Tek çözümlü, mantıkla çözülen bulmacalar.<br>Yalnız oyna ya da herkesle aynı bulmacada yarış.</p>
+    <div id="recBar"></div>
+    <input class="cn-input" id="nameIn" maxlength="14" placeholder="Adını yaz…" autocomplete="off" style="text-align:center;margin-top:10px">
+    <button class="cn-btn" id="joinBtn" style="width:100%;margin-top:10px">🏁 Yarışa katıl</button>
+    <div class="s-sec">TEK BAŞINA</div>
+    <div class="s-lv" id="lvBtns"></div>
+    <button class="cn-btn ghost" id="playBtn" style="width:100%">▶ Seçili seviyede başla</button>
+    <button class="cn-btn ghost" id="dailyBtn" style="width:100%;margin-top:6px"></button>
+    <button class="cn-btn ghost" id="resumeBtn" style="width:100%;margin-top:6px" hidden></button>
+    <label class="s-opt"><input type="checkbox" id="optLim"> 3 hata sınırı (3. hatada oyun biter)</label>
+    <label class="s-opt"><input type="checkbox" id="optHi" checked> Aynı sayıları ve satır/sütunu vurgula</label>
+    <div class="cn-status" id="status"></div>
+  </div>
+</div>
+<canvas id="cf"></canvas>
+
+<script>document.write('<script src="cinar.js'+(/[?&]_v=\d+/.test(location.search)?'?'+location.search.match(/_v=\d+/)[0]:'')+'"><\/script>')</script>
+<script>
+'use strict';
+const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
+const $ = id => document.getElementById(id);
+$('lg').src = C.LOGO; $('lg2').src = C.LOGO; $('back').href = C.link('index.html');
+$('nameIn').value = C.getName();
+
+/* ---------------- SUDOKU MOTORU (ekransız, test edilebilir) ----------------
+   Tahta: 81 elemanlı dizi, 0 = boş. Aynı tohum + aynı seviye => her cihazda aynı bulmaca. */
+const LV = { kolay: 0, orta: 1, zor: 2, uzman: 3 };
+const LV_NAMES = ['Kolay', 'Orta', 'Zor', 'Uzman'];
+const LV_CLUES = [38, 32, 28, 24];
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ROWOF = [], COLOF = [], BOXOF = [], PEERS = [], UNITS = [];
+(function () {
+  for (let i = 0; i < 81; i++) { ROWOF[i] = (i / 9) | 0; COLOF[i] = i % 9; BOXOF[i] = ((ROWOF[i] / 3) | 0) * 3 + ((COLOF[i] / 3) | 0); }
+  for (let r = 0; r < 9; r++) { const u = []; for (let c = 0; c < 9; c++) u.push(r * 9 + c); UNITS.push(u); }
+  for (let c = 0; c < 9; c++) { const u = []; for (let r = 0; r < 9; r++) u.push(r * 9 + c); UNITS.push(u); }
+  for (let b = 0; b < 9; b++) { const u = []; for (let i = 0; i < 81; i++) if (BOXOF[i] === b) u.push(i); UNITS.push(u); }
+  for (let i = 0; i < 81; i++) { const s = new Set(); for (const u of UNITS) if (u.includes(i)) u.forEach(j => { if (j !== i) s.add(j); }); PEERS[i] = [...s]; }
+})();
+const pc = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+const lowbit = m => 31 - Math.clz32(m & -m);   // 0..8
+/* Yedekli çözücü: çözüm sayısı (limit'e kadar) ve ilk çözüm */
+function solveBT(g, limit, rng) {
+  const a = g.slice(), rm = new Int32Array(9), cm = new Int32Array(9), bm = new Int32Array(9);
+  for (let i = 0; i < 81; i++) if (a[i]) { const b = 1 << (a[i] - 1); rm[ROWOF[i]] |= b; cm[COLOF[i]] |= b; bm[BOXOF[i]] |= b; }
+  let count = 0, first = null;
+  (function rec() {
+    let best = -1, bc = 10, bmask = 0;
+    for (let i = 0; i < 81; i++) if (!a[i]) { const m = 511 & ~(rm[ROWOF[i]] | cm[COLOF[i]] | bm[BOXOF[i]]), n = pc(m); if (n < bc) { bc = n; best = i; bmask = m; if (n <= 1) break; } }
+    if (best < 0) { count++; if (!first) first = a.slice(); return; }
+    if (bc === 0) return;
+    const ds = []; for (let d = 0; d < 9; d++) if (bmask >> d & 1) ds.push(d);
+    if (rng) for (let i = ds.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [ds[i], ds[j]] = [ds[j], ds[i]]; }
+    for (const d of ds) {
+      const b = 1 << d; a[best] = d + 1; rm[ROWOF[best]] |= b; cm[COLOF[best]] |= b; bm[BOXOF[best]] |= b;
+      rec();
+      a[best] = 0; rm[ROWOF[best]] &= ~b; cm[COLOF[best]] &= ~b; bm[BOXOF[best]] &= ~b;
+      if (count >= limit) return;
+    }
+  })();
+  return { count, sol: first };
+}
+function candidates(g) {
+  const c = new Int32Array(81), rm = new Int32Array(9), cm = new Int32Array(9), bm = new Int32Array(9);
+  for (let i = 0; i < 81; i++) if (g[i]) { const b = 1 << (g[i] - 1); rm[ROWOF[i]] |= b; cm[COLOF[i]] |= b; bm[BOXOF[i]] |= b; }
+  for (let i = 0; i < 81; i++) c[i] = g[i] ? 0 : 511 & ~(rm[ROWOF[i]] | cm[COLOF[i]] | bm[BOXOF[i]]);
+  return c;
+}
+/* Mantıksal çözücü. maxTech: 1 yalnız açık tekler, 2 + gizli tekler, 3 + kilitli adaylar + açık çiftler.
+   Dönüş: {solved, need} need = çözmek için gereken en zor teknik (1..3), 0 = yetmedi */
+function logicSolve(g, maxTech) {
+  const a = g.slice(); let c = candidates(a), need = 1;
+  const place = (i, d) => { a[i] = d; c[i] = 0; const b = ~(1 << (d - 1)); for (const p of PEERS[i]) c[p] &= b; };
+  for (;;) {
+    let prog = false;
+    for (let i = 0; i < 81; i++) if (!a[i] && pc(c[i]) === 1) { place(i, lowbit(c[i]) + 1); prog = true; }
+    if (prog) continue;
+    if (a.every(v => v)) break;
+    if (maxTech >= 2) {
+      for (const u of UNITS) for (let d = 0; d < 9 && !prog; d++) {
+        let cnt = 0, at = -1; for (const i of u) if (c[i] >> d & 1) { cnt++; at = i; }
+        if (cnt === 1) { place(at, d + 1); prog = true; need = Math.max(need, 2); }
+      }
+      if (prog) continue;
+    }
+    if (maxTech >= 3) {
+      // kilitli adaylar: bir kutuda bir rakam yalnız tek satır/sütunda ise o satır/sütunun diğer kutularından elenir (ve tersi)
+      for (let b = 0; b < 9 && !prog; b++) for (let d = 0; d < 9 && !prog; d++) {
+        const cells = UNITS[18 + b].filter(i => c[i] >> d & 1); if (cells.length < 2) continue;
+        for (const kind of [0, 1]) {
+          const key = kind ? COLOF : ROWOF; if (!cells.every(i => key[i] === key[cells[0]])) continue;
+          const line = UNITS[(kind ? 9 : 0) + key[cells[0]]];
+          for (const i of line) if (BOXOF[i] !== b && (c[i] >> d & 1)) { c[i] &= ~(1 << d); prog = true; }
+        }
+      }
+      for (let ln = 0; ln < 18 && !prog; ln++) for (let d = 0; d < 9 && !prog; d++) {
+        const cells = UNITS[ln].filter(i => c[i] >> d & 1); if (cells.length < 2 || !cells.every(i => BOXOF[i] === BOXOF[cells[0]])) continue;
+        for (const i of UNITS[18 + BOXOF[cells[0]]]) if (!UNITS[ln].includes(i) && (c[i] >> d & 1)) { c[i] &= ~(1 << d); prog = true; }
+      }
+      if (!prog) for (const u of UNITS) { // açık çiftler
+        for (let x = 0; x < 9 && !prog; x++) { const ix = u[x]; if (pc(c[ix]) !== 2) continue;
+          for (let y = x + 1; y < 9; y++) { const iy = u[y]; if (c[iy] !== c[ix]) continue;
+            for (const i of u) if (i !== ix && i !== iy && (c[i] & c[ix])) { c[i] &= ~c[ix]; prog = true; } } }
+        if (prog) break;
+      }
+      if (prog) { need = 3; continue; }
+    }
+    break;
+  }
+  const solved = a.every(v => v); return { solved, need: solved ? need : 0, grid: a };
+}
+function fullGrid(rng) { return solveBT(new Array(81).fill(0), 1, rng).sol; }
+/* Bulmaca üret. Dönüş: {puzzle, solution, level, clues} */
+function generate(seed, level) {
+  const rng = mulberry(seed ^ (level * 7919 + 13)), target = LV_CLUES[level];
+  let fallback = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const sol = fullGrid(rng), p = sol.slice(), order = [...Array(81).keys()];
+    for (let i = 80; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+    let clues = 81; const lim = level === 3 ? 0 : level + 1;
+    for (const i of order) {
+      if (clues <= target) break; const keep = p[i]; p[i] = 0;
+      const ok = lim ? logicSolve(p, lim).solved : solveBT(p, 2).count === 1;
+      if (ok) clues--; else p[i] = keep;
+    }
+    if (clues > target + 3) continue;
+    const r = level === 3 ? logicSolve(p, 3) : null;
+    const need = level === 3 ? (r.solved ? r.need : 4) : logicSolve(p, 3).need;
+    const want = [1, 2, 3, 3][level];
+    if (level === 3 ? need >= 3 : need === want) return { puzzle: p, solution: sol, level, clues };
+    if (!fallback || Math.abs(need - want) < fallback.d) fallback = { puzzle: p.slice(), solution: sol, level, clues, d: Math.abs(need - want) };
+  }
+  return fallback;
+}
+/* İpucu: açık tek, gizli tek, yoksa en az adaylı hücreyi açar. vals: kullanıcının girdiği doğru değerler (yanlışlar boş sayılır) */
+function findHint(vals, sol) {
+  const g = vals.map((v, i) => v && v === sol[i] ? v : 0), c = candidates(g);
+  for (let i = 0; i < 81; i++) if (!g[i] && pc(c[i]) === 1) return { cell: i, d: lowbit(c[i]) + 1, type: 'naked' };
+  const names = ['row', 'col', 'box'];
+  for (let ui = 0; ui < 27; ui++) { const u = UNITS[ui];
+    for (let d = 0; d < 9; d++) { let cnt = 0, at = -1; for (const i of u) if (!g[i] && (c[i] >> d & 1)) { cnt++; at = i; }
+      if (cnt === 1) return { cell: at, d: d + 1, type: 'hidden', unit: names[(ui / 9) | 0], idx: ui % 9 }; } }
+  let best = -1, bn = 10; for (let i = 0; i < 81; i++) if (!g[i]) { const n = pc(c[i]); if (n < bn) { bn = n; best = i; } }
+  return best < 0 ? null : { cell: best, d: sol[best], type: 'reveal' };
+}
+const DIFF_BASE = [1000, 2000, 3500, 5000], DIFF_PAR = [360, 600, 900, 1500];   // par: saniye
+function calcScore(level, secs, mistakes, hints) {
+  const par = DIFF_PAR[level], bonus = Math.max(0, Math.round((par - secs) / par * DIFF_BASE[level] * 0.8));
+  return Math.max(100, DIFF_BASE[level] + bonus - mistakes * 150 - hints * 200);
+}
+
+
+/* ---------------- YARIŞ SUNUCUSU (host tarayıcıda çalışır) ---------------- */
+const LEVEL_SEQ = [0, 1, 1, 2, 1, 0, 2, 3], LIMITS = [360000, 540000, 720000, 900000], BREAK = 16000, AFTER_FIRST = 60000, GRACE = 3000;
+function sudokuLogic(api) {
+  const P = new Map();
+  const st = { ph: 'between', round: 0, seed: 1, level: 0, start: 0, end: 0, limit: LIMITS[0], nextAt: Date.now() + 3000, final: true, first: 0 };
+  function finalize() {
+    st.final = true; let best = null;
+    for (const p of P.values()) { if (p.fin && (!best || p.fin.s > best.fin.s)) best = p; if (p.fin) p.tot += p.fin.s; }
+    if (best) best.wins++;
+  }
+  function newRound(now) {
+    for (const p of P.values()) { p.fin = null; p.prog = 0; p.e = 0; }
+    const lv = LEVEL_SEQ[st.round % LEVEL_SEQ.length]; st.round++; st.level = lv; st.limit = LIMITS[lv];
+    st.seed = (Math.random() * 1e9) | 0; st.ph = 'round'; st.start = now; st.end = now + st.limit; st.final = false; st.first = 0;
+  }
+  return {
+    onJoin(pid, name) { P.set(pid, { name, prog: 0, e: 0, fin: null, tot: 0, wins: 0 }); },
+    onLeave(pid) { P.delete(pid); },
+    tick(now) {
+      if (st.ph === 'round') {
+        const all = [...P.values()]; if (now >= st.end || (all.length && all.every(p => p.fin))) { st.ph = 'between'; st.nextAt = now + BREAK; st.end = Math.min(st.end, now); }
+      } else {
+        if (!st.final && now >= st.end + GRACE) finalize();
+        if (now >= st.nextAt && P.size > 0) newRound(now);
+      }
+    },
+    onAction(pid, m) {
+      const p = P.get(pid), now = Date.now(); if (!p || !m || !st.round || now > st.end + GRACE) return;
+      if (m.k === 'p') { p.prog = Math.max(0, Math.min(81, m.n | 0)); p.e = Math.max(0, Math.min(99, m.e | 0)); }
+      else if (m.k === 'f' && !p.fin) {
+        const t = Math.max(15000, Math.min(m.t | 0, now - st.start + 1500)), e = Math.max(0, Math.min(99, m.e | 0)), h = Math.max(0, Math.min(3, m.h | 0));
+        p.fin = { t, s: calcScore(st.level, t / 1000, e, h), e, h }; p.prog = 81; p.e = e;
+        if (!st.first) { st.first = now; st.end = Math.min(st.end, now + AFTER_FIRST); }
+      }
+    },
+    snapshot(pid) {
+      const now = Date.now();
+      const players = [...P.entries()].map(([id, p]) => ({ id, n: p.name, pg: p.prog, e: p.e, f: p.fin ? { t: p.fin.t, s: p.fin.s } : null, w: p.wins, tot: p.tot }))
+        .sort((a, b) => (b.f ? b.f.s : -1) - (a.f ? a.f.s : -1) || b.pg - a.pg);
+      return { ph: st.ph, round: st.round, seed: st.seed, level: st.level, limit: st.limit, players, you: pid, rem: Math.max(0, (st.ph === 'round' ? st.end : st.nextAt) - now) };
+    }
+  };
+}
+
+/* ---------------- İSTEMCİ ---------------- */
+const mmss = s => { s = Math.max(0, Math.floor(s)); return ((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'); };
+const store = { get(k, d) { try { const v = localStorage.getItem('cinar.sudoku.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('cinar.sudoku.' + k, JSON.stringify(v)); } catch (e) { } } };
+let stats = store.get('stats', null) || { pl: [0, 0, 0, 0], wn: [0, 0, 0, 0], best: [0, 0, 0, 0], sc: [0, 0, 0, 0], daily: '', streak: 0 };
+let opts = store.get('opts', { lim: false, hi: true }); $('optLim').checked = !!opts.lim; $('optHi').checked = opts.hi !== false;
+$('optLim').onchange = $('optHi').onchange = () => { opts = { lim: $('optLim').checked, hi: $('optHi').checked }; store.set('opts', opts); if (Pz) renderBoard(); };
+
+let mode = 'solo', S = null, recvAt = 0, Pz = null, selLv = 1, prevPh = '', lastProgSent = 0;
+const room = C.createRoom({
+  game: 'sudoku', getName: () => C.getName(), logic: sudokuLogic,
+  onStatus: t => { $('status').textContent = t; $('badge').textContent = t; },
+  onRole: r => { if (r) $('start').hidden = true; },
+  onOffline: () => { $('joinBtn').disabled = false; },
+  onState: s => { S = s; recvAt = performance.now(); if (mode === 'race') onRaceState(); },
+  onChat: (n, m) => { chatUI.add(n, m); C.Sound.play(n ? 'chat' : 'join'); }
+});
+const chatUI = C.makeChat($('chat'), t => room.chat(t));
+
+/* --- tahta çizimi --- */
+const sb = $('sb'), cells = [];
+for (let i = 0; i < 81; i++) { const d = document.createElement('div'); d.className = 'c' + (ROWOF[i] % 3 === 2 && ROWOF[i] < 8 ? ' r2' : '') + (COLOF[i] % 3 === 2 && COLOF[i] < 8 ? ' c2' : ''); d.dataset.i = i; sb.appendChild(d); cells.push(d); }
+const pad = $('pad');
+for (let d = 1; d <= 9; d++) { const b = document.createElement('button'); b.dataset.d = d; b.innerHTML = d + '<small></small>'; pad.appendChild(b); }
+$('lvBtns').innerHTML = LV_NAMES.map((n, i) => '<button data-l="' + i + '">' + n + '</button>').join('');
+
+function newState(level, seed, extra) {
+  const g = generate(seed, level);
+  return Object.assign({ level, seed, puz: g.puzzle, sol: g.solution, vals: g.puzzle.slice(), notes: new Array(81).fill(0), mist: 0, hints: 0, el: 0, t0: performance.now(), sel: -1, noteMode: false, lock: 0, undo: [], done: false, over: false, hint: null, hintCell: -1, daily: false, race: false, fin: null }, extra || {});
+}
+const elapsed = () => Pz ? Pz.el + (Pz.running ? performance.now() - Pz.t0 : 0) : 0;
+function startPuzzle(p) {
+  Pz = p; Pz.running = true; Pz.t0 = performance.now(); $('result').hidden = true; $('start').hidden = true; $('hmsg').textContent = ''; $('hmsg').className = '';
+  $('lvChip').textContent = (p.daily ? '📅 ' : '') + LV_NAMES[p.level]; $('miMax').textContent = !p.race && opts.lim ? ' /3' : '';
+  document.body.classList.toggle('solo', !p.race); $('remChip').hidden = !p.race; $('bMenu').hidden = p.race;
+  renderBoard(); renderStats(); C.Sound.play('start'); if (!p.race) saveGame();
+}
+function saveGame() {
+  if (!Pz || Pz.race) return;
+  if (Pz.done || Pz.over) { store.set('save', null); return; }
+  store.set('save', { level: Pz.level, seed: Pz.seed, vals: Pz.vals, notes: Pz.notes, mist: Pz.mist, hints: Pz.hints, el: elapsed(), daily: Pz.daily, lim: opts.lim });
+}
+function conflicts(vals) {
+  const bad = new Set();
+  for (const u of UNITS) { const seen = {}; for (const i of u) { const v = vals[i]; if (!v) continue; (seen[v] = seen[v] || []).push(i); } for (const k in seen) if (seen[k].length > 1) seen[k].forEach(i => bad.add(i)); }
+  return bad;
+}
+function renderBoard() {
+  if (!Pz) return; const p = Pz, selV = p.sel >= 0 ? p.vals[p.sel] : 0, bad = conflicts(p.vals), hi = opts.hi;
+  for (let i = 0; i < 81; i++) {
+    const el = cells[i], v = p.vals[i], given = p.puz[i] > 0; let cls = 'c' + (ROWOF[i] % 3 === 2 && ROWOF[i] < 8 ? ' r2' : '') + (COLOF[i] % 3 === 2 && COLOF[i] < 8 ? ' c2' : '');
+    if (given) cls += ' g';
+    if (hi && p.sel >= 0 && i !== p.sel && (ROWOF[i] === ROWOF[p.sel] || COLOF[i] === COLOF[p.sel] || BOXOF[i] === BOXOF[p.sel])) cls += ' pe';
+    if (hi && selV && v === selV && i !== p.sel) cls += ' sm';
+    if (i === p.sel) cls += ' sel';
+    if (v && !given && v !== p.sol[i]) cls += ' wr'; else if (bad.has(i)) cls += ' cf';
+    if (i === p.hintCell) cls += ' hint';
+    el.className = cls;
+    if (v) { el.textContent = v; }
+    else if (p.notes[i]) { let h = '<div class="nt">'; for (let d = 1; d <= 9; d++) h += '<i' + (hi && selV === d ? ' class="h"' : '') + '>' + (p.notes[i] >> (d - 1) & 1 ? d : '') + '</i>'; el.innerHTML = h + '</div>'; }
+    else el.textContent = '';
+  }
+  const cnt = new Array(10).fill(0); p.vals.forEach((v, i) => { if (v && v === p.sol[i]) cnt[v]++; });
+  pad.querySelectorAll('button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('done', cnt[d] >= 9); b.classList.toggle('lock', p.lock === d); b.querySelector('small').textContent = 9 - cnt[d] > 0 ? 9 - cnt[d] : ''; });
+  pad.classList.toggle('note', p.noteMode); $('bNote').classList.toggle('on', p.noteMode);
+  $('mi').textContent = p.mist; $('hc').textContent = 3 - p.hints > 0 ? 3 - p.hints : '0'; $('bHint').disabled = p.hints >= 3 && !p.hint;
+  $('bUndo').disabled = !p.undo.length;
+}
+function filledCorrect() { let n = 0; for (let i = 0; i < 81; i++) if (Pz.vals[i] && Pz.vals[i] === Pz.sol[i]) n++; return n; }
+function snap() { Pz.undo.push({ v: Pz.vals.slice(), n: Pz.notes.slice() }); if (Pz.undo.length > 150) Pz.undo.shift(); }
+function clearHint() { if (Pz) { Pz.hint = null; Pz.hintCell = -1; } }
+function say(t, bad) { $('hmsg').textContent = t; $('hmsg').className = bad ? 'bad' : ''; }
+
+function setCell(i, d) {            // d: rakam (not modunda not ekle/çıkar)
+  const p = Pz; if (!p || p.done || p.over || p.puz[i]) return;
+  clearHint(); say('');
+  if (p.noteMode) {
+    if (p.vals[i]) return; snap(); p.notes[i] ^= 1 << (d - 1); C.Sound.play('flip');
+  } else {
+    if (p.vals[i] === d) return; snap(); p.vals[i] = d; p.notes[i] = 0;
+    for (const q of PEERS[i]) p.notes[q] &= ~(1 << (d - 1));      // notları otomatik güncelle
+    if (d !== p.sol[i]) {
+      p.mist++; C.Sound.play('wrong'); sb.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 200 });
+      say('❌ Bu rakam burada yanlış. Sil ya da geri al.', true);
+      if (!p.race && opts.lim && p.mist >= 3) { p.over = true; p.running = false; p.el = elapsed(); renderBoard(); saveGame(); showOver(); return; }
+    } else {
+      C.Sound.play('pop'); unitWave(i);
+    }
+  }
+  renderBoard(); afterMove();
+}
+function unitWave(i) {
+  const p = Pz, us = [UNITS[ROWOF[i]], UNITS[9 + COLOF[i]], UNITS[18 + BOXOF[i]]]; let hit = false;
+  for (const u of us) if (u.every(j => p.vals[j] && p.vals[j] === p.sol[j])) { hit = true; u.forEach((j, k) => { const el = cells[j]; el.style.animationDelay = (k * 35) + 'ms'; el.classList.add('wave'); setTimeout(() => { el.classList.remove('wave'); el.style.animationDelay = ''; }, 900); }); }
+  if (hit) setTimeout(() => C.Sound.play('chime'), 80);
+}
+function afterMove() {
+  const p = Pz; if (!p.race) saveGame();
+  if (p.race) { const t = performance.now(); if (t - lastProgSent > 800) { lastProgSent = t; room.act({ k: 'p', n: filledCorrect(), e: p.mist }); } }
+  if (p.vals.every((v, i) => v === p.sol[i])) finish();
+}
+function eraseCell() { const p = Pz; if (!p || p.done || p.over || p.sel < 0 || p.puz[p.sel]) return; if (!p.vals[p.sel] && !p.notes[p.sel]) return; snap(); clearHint(); p.vals[p.sel] = 0; p.notes[p.sel] = 0; C.Sound.play('click'); renderBoard(); if (!p.race) saveGame(); }
+function undo() { const p = Pz; if (!p || p.done || p.over || !p.undo.length) return; const s = p.undo.pop(); p.vals = s.v; p.notes = s.n; clearHint(); say(''); C.Sound.play('click'); renderBoard(); if (!p.race) saveGame(); }
+function autoNotes() {
+  const p = Pz; if (!p || p.done || p.over) return; snap(); const g = p.vals.map((v, i) => v && v === p.sol[i] ? v : 0), c = candidates(g);
+  for (let i = 0; i < 81; i++) if (!p.vals[i]) p.notes[i] = c[i];
+  C.Sound.play('chime'); say('🗒️ Tüm adaylar yazıldı. Artık sen elersin!'); renderBoard(); if (!p.race) saveGame();
+}
+function hint() {
+  const p = Pz; if (!p || p.done || p.over) return;
+  if (p.hint) {                                   // ikinci basış: rakamı yaz
+    const h = p.hint; p.hint = null; p.hintCell = -1; snap(); p.vals[h.cell] = h.d; p.notes[h.cell] = 0; for (const q of PEERS[h.cell]) p.notes[q] &= ~(1 << (h.d - 1));
+    p.sel = h.cell; C.Sound.play('pop'); unitWave(h.cell); say(''); renderBoard(); afterMove(); return;
+  }
+  if (p.hints >= 3) { say('İpucu hakkın bitti.', true); return; }
+  const h = findHint(p.vals, p.sol); if (!h) return;
+  p.hints++; p.hint = h; p.hintCell = h.cell; p.sel = h.cell;
+  const ord = n => (n + 1) + '.';
+  const txt = h.type === 'naked' ? 'Bu hücreye yalnızca ' + h.d + ' gelebilir (satır, sütun ve kutudaki diğer sayılar öbürlerini eliyor).'
+    : h.type === 'hidden' ? (h.unit === 'row' ? ord(h.idx) + ' satırda ' : h.unit === 'col' ? ord(h.idx) + ' sütunda ' : 'Bu 3×3 kutuda ') + h.d + ' için tek boş yer burası.'
+      : 'Basit mantık bulunamadı; bu hücre ' + h.d + ' olmalı.';
+  say('💡 ' + txt + ' (Yazmak için İpucu\'na tekrar bas.)'); C.Sound.play('chime'); renderBoard();
+}
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.c'); if (!t || !Pz || !sb.contains(t)) return;
+  const i = +t.dataset.i; if (Pz.over || Pz.done) return;
+  if (Pz.lock && !Pz.puz[i]) { Pz.sel = i; setCell(i, Pz.lock); return; }
+  Pz.sel = i; if (Pz.hint && Pz.hintCell !== i) clearHint(); C.Sound.play('click'); renderBoard();
+});
+let lpT = 0, lpFired = false;
+pad.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || !Pz) return; lpFired = false; clearTimeout(lpT); lpT = setTimeout(() => { lpFired = true; const d = +b.dataset.d; Pz.lock = Pz.lock === d ? 0 : d; C.Sound.play('click'); renderBoard(); if (Pz.lock) say('🔒 ' + d + ' kilitli: boş hücrelere dokunarak yaz. Kapatmak için tekrar uzun bas.'); }, 450); });
+pad.addEventListener('pointerup', e => { clearTimeout(lpT); const b = e.target.closest('button'); if (!b || !Pz || lpFired) return; const d = +b.dataset.d; if (Pz.lock) { Pz.lock = Pz.lock === d ? 0 : d; renderBoard(); return; } if (Pz.sel >= 0) setCell(Pz.sel, d); else say('Önce bir hücre seç.', true); });
+pad.addEventListener('pointerleave', () => clearTimeout(lpT)); pad.addEventListener('pointercancel', () => clearTimeout(lpT));
+$('bUndo').onclick = undo; $('bErase').onclick = eraseCell; $('bAuto').onclick = autoNotes; $('bHint').onclick = hint;
+$('bNote').onclick = () => { if (!Pz) return; Pz.noteMode = !Pz.noteMode; C.Sound.play('click'); renderBoard(); };
+addEventListener('keydown', e => {
+  if (!Pz || $('start').hidden === false || (e.target && e.target.tagName === 'INPUT')) return;
+  if (e.key >= '1' && e.key <= '9') { if (Pz.sel >= 0) setCell(Pz.sel, +e.key); }
+  else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') eraseCell();
+  else if (e.key.toLowerCase() === 'n') { Pz.noteMode = !Pz.noteMode; renderBoard(); }
+  else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
+  else if (e.key.startsWith('Arrow')) { e.preventDefault(); let s = Pz.sel < 0 ? 40 : Pz.sel; const r = ROWOF[s], c = COLOF[s]; if (e.key === 'ArrowUp' && r) s -= 9; if (e.key === 'ArrowDown' && r < 8) s += 9; if (e.key === 'ArrowLeft' && c) s--; if (e.key === 'ArrowRight' && c < 8) s++; Pz.sel = s; renderBoard(); }
+});
+
+/* --- bitiş --- */
+function finish() {
+  const p = Pz; if (p.done) return; p.done = true; p.running = false; p.el = elapsed(); const secs = p.el / 1000, score = calcScore(p.level, secs, p.mist, p.hints);
+  p.fin = { secs, score }; p.hintCell = -1; p.sel = -1; renderBoard(); C.Sound.play('win'); confetti();
+  if (C.getName()) C.Scores.submit('sudoku', C.getName(), score).then(r => { C.Scores.announce(r, { once: 'sudoku' }); if (recBar) recBar.refresh(); });
+  if (p.race) { room.act({ k: 'f', t: Math.round(p.el), e: p.mist, h: p.hints }); showRaceDone(); return; }
+  stats.pl[p.level]++; stats.wn[p.level]++; stats.sc[p.level] = Math.max(stats.sc[p.level], score); if (!stats.best[p.level] || secs < stats.best[p.level]) stats.best[p.level] = Math.round(secs);
+  let extra = '';
+  if (p.daily) { const today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString(); if (stats.daily !== today) { stats.streak = stats.daily === y ? stats.streak + 1 : 1; stats.daily = today; } extra = '<div class="sub">📅 Günün bulmacası tamam! Seri: <b style="color:#f6d77a">' + stats.streak + ' gün</b></div>'; }
+  store.set('stats', stats); saveGame(); renderStats();
+  const best = stats.best[p.level] === Math.round(secs);
+  $('result').innerHTML = '<h2>🎉 Tebrikler!</h2><div class="big">' + score + '</div><div class="sub">puan · ' + LV_NAMES[p.level] + '<br>Süre <b style="color:#fff">' + mmss(secs) + '</b> · Hata <b style="color:#fff">' + p.mist + '</b> · İpucu <b style="color:#fff">' + p.hints + '</b>' + (best ? '<br>🏅 Bu seviyedeki en iyi süren!' : '') + '</div>' + extra +
+    '<div class="row"><button class="cn-btn" id="rNext">Yeni bulmaca</button><button class="cn-btn ghost" id="rMenu">Menü</button></div>';
+  setTimeout(() => { $('result').hidden = false; $('rNext').onclick = () => startSolo(p.level); $('rMenu').onclick = showMenu; }, 900);
+}
+function showOver() {
+  C.Sound.play('end'); const p = Pz; stats.pl[p.level]++; store.set('stats', stats); renderStats();
+  $('result').innerHTML = '<h2>💔 3 hata!</h2><div class="sub">Oyun bitti. Aynı bulmacayı yeniden deneyebilir ya da yenisine geçebilirsin.</div><div class="row"><button class="cn-btn" id="rRe">Aynı bulmaca</button><button class="cn-btn ghost" id="rNew">Yeni bulmaca</button><button class="cn-btn ghost" id="rMenu">Menü</button></div>';
+  $('result').hidden = false; $('rRe').onclick = () => startPuzzle(newState(p.level, p.seed, { daily: p.daily })); $('rNew').onclick = () => startSolo(p.level); $('rMenu').onclick = showMenu;
+}
+function confetti() {
+  const cv = $('cf'), x = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight; const ps = [], cols = ['#f6d77a', '#E8553A', '#3FA9F5', '#22B573', '#A66BEE', '#FF9F1C'];
+  for (let i = 0; i < 120; i++) ps.push({ x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight * .45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, s: 5 + Math.random() * 6, c: cols[i % 6], r: Math.random() * 6 });
+  let f = 0; (function step() { x.clearRect(0, 0, cv.width, cv.height); ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .35; p.vx *= .99; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); x.restore(); }); if (++f < 140) requestAnimationFrame(step); else x.clearRect(0, 0, cv.width, cv.height); })();
+}
+
+/* --- tek kişilik menü --- */
+function dailyInfo() { const d = new Date(), lv = [3, 0, 0, 1, 1, 2, 2][d.getDay()], seed = 20000000 + d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); return { lv, seed }; }
+function refreshMenu() {
+  $('lvBtns').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.l === selLv));
+  const di = dailyInfo(), done = stats.daily === new Date().toDateString();
+  $('dailyBtn').textContent = '📅 Günün bulmacası (' + LV_NAMES[di.lv] + ')' + (done ? ' ✔ tamamlandı' : '') + (stats.streak ? ' · seri ' + stats.streak : '');
+  const sv = store.get('save', null); $('resumeBtn').hidden = !sv; if (sv) $('resumeBtn').textContent = '↩ Kaldığın yerden devam et (' + LV_NAMES[sv.level] + ' · ' + mmss(sv.el / 1000) + ')';
+}
+function showMenu() { if (Pz && !Pz.race && Pz.running) { Pz.el = elapsed(); Pz.running = false; saveGame(); } $('result').hidden = true; refreshMenu(); $('start').hidden = false; }
+$('bMenu').onclick = showMenu;
+$('lvBtns').onclick = e => { const b = e.target.closest('button'); if (b) { selLv = +b.dataset.l; refreshMenu(); } };
+function needName() { const n = C.cleanName($('nameIn').value); C.setName(n); $('nameIn').value = n; }
+function startSolo(lv, seed, daily) { mode = 'solo'; needName(); startPuzzle(newState(lv, seed || ((Math.random() * 1e9) | 0), { daily: !!daily })); }
+$('playBtn').onclick = () => startSolo(selLv);
+$('dailyBtn').onclick = () => { const d = dailyInfo(); startSolo(d.lv, d.seed, true); };
+$('resumeBtn').onclick = () => { const sv = store.get('save', null); if (!sv) return; mode = 'solo'; needName(); const p = newState(sv.level, sv.seed, { daily: sv.daily }); p.vals = sv.vals; p.notes = sv.notes; p.mist = sv.mist; p.hints = sv.hints; p.el = sv.el; startPuzzle(p); Pz.el = sv.el; };
+document.addEventListener('visibilitychange', () => { if (!Pz || Pz.race || Pz.done || Pz.over) return; if (document.hidden && Pz.running) { Pz.el = elapsed(); Pz.running = false; saveGame(); } else if (!document.hidden && !Pz.running && $('start').hidden) { Pz.running = true; Pz.t0 = performance.now(); } });
+function renderStats() {
+  let h = '<table class="s-stat"><tr><th></th><th>Çözülen</th><th>En iyi</th><th>Puan</th></tr>';
+  LV_NAMES.forEach((n, i) => { h += '<tr><td>' + n + '</td><td>' + stats.wn[i] + '</td><td>' + (stats.best[i] ? mmss(stats.best[i]) : '—') + '</td><td>' + (stats.sc[i] || '—') + '</td></tr>'; });
+  $('stats').innerHTML = h + '</table>' + (stats.streak ? '<div style="margin-top:8px;font-size:13px;color:#9db4e6">📅 Günlük seri: <b style="color:#f6d77a">' + stats.streak + '</b> gün</div>' : '');
+}
+
+/* --- yarış modu --- */
+$('joinBtn').onclick = () => { mode = 'race'; needName(); $('joinBtn').disabled = true; document.body.classList.remove('solo'); Pz = null; room.start(); };
+function onRaceState() { try { raceInner(); } finally { prevPh = S.ph; } }
+function raceInner() {
+  const s = S; document.body.classList.remove('solo');
+  $('board').innerHTML = s.players.map((p, i) => '<li class="' + (p.id === s.you ? 'me' : '') + '"><span>' + (i + 1) + '.</span><span class="n">' + C.esc(p.n) + (p.w ? ' <span class="w">🏅' + p.w + '</span>' : '') + '</span><span class="pg"><i style="width:' + Math.round(p.pg / 81 * 100) + '%"></i></span>' + (p.f ? '<span class="fn">' + p.f.s + '</span>' : '<b>' + (p.e ? '❌' + p.e : '') + '</b>') + '</li>').join('');
+  const key = s.round + ':' + s.seed;
+  if (s.ph === 'round') {
+    if (!Pz || Pz.rkey !== key) {
+      if (s.rem > s.limit * 0.4) { startPuzzle(newState(s.level, s.seed, { race: true, rkey: key })); $('hmsg').textContent = 'Yarış başladı! Aynı bulmaca herkeste.'; }
+      else { Pz = null; $('result').hidden = false; $('result').innerHTML = '<h2>Tur sürüyor</h2><div class="sub">Sonraki turu bekle…<br><span id="nx"></span></div>'; $('lvChip').textContent = LV_NAMES[s.level]; }
+    }
+  } else {
+    if (prevPh === 'round' && Pz && Pz.race && !Pz.done) { Pz.over = true; Pz.running = false; Pz.el = elapsed(); C.Sound.play('end'); renderBoard(); }
+    showRaceResult();
+  }
+  raceTick();
+}
+function showRaceDone() {
+  const p = Pz; $('result').innerHTML = '<h2>🎉 Bitirdin!</h2><div class="big">' + p.fin.score + '</div><div class="sub">puan · ' + mmss(p.fin.secs) + ' · ' + p.mist + ' hata<br>Diğerlerinin bitirmesi bekleniyor…</div>';
+  setTimeout(() => { if (Pz === p && S && S.ph === 'round') $('result').hidden = false; }, 1100);
+}
+function showRaceResult() {
+  const s = S, fin = s.players.filter(p => p.f); let b = '<h2>' + (s.round ? 'Tur ' + s.round + ' bitti' : 'Hazır mısın?') + '</h2>';
+  if (s.round) {
+    b += '<div class="sub">' + LV_NAMES[s.level] + (fin.length ? ' · 🥇 ' + C.esc(fin[0].n) + ' kazandı!' : ' · Kimse bitiremedi 😅') + '</div>';
+    b += '<ol>' + s.players.slice(0, 8).map((p, i) => '<li class="' + (p.id === s.you ? 'me' : '') + '"><span>' + (p.f ? (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') : '·') + ' ' + C.esc(p.n) + '</span>' + (p.f ? '<b>' + p.f.s + ' <small>' + mmss(p.f.t / 1000) + '</small></b>' : '<small>%' + Math.round(p.pg / 81 * 100) + '</small>') + '</li>').join('') + '</ol>';
+  } else b += '<div class="sub">Tur birazdan başlıyor…</div>';
+  b += '<div class="sub" id="nx"></div>'; $('result').innerHTML = b; $('result').hidden = false; $('lvChip').textContent = 'Ara';
+}
+function raceTick() {
+  if (!S || mode !== 'race') return; const rem = Math.max(0, S.rem - (performance.now() - recvAt)) / 1000;
+  if (S.ph === 'round') { $('remChip').textContent = '⏳ ' + mmss(rem); $('remChip').hidden = false; }
+  else { const nx = $('nx'); if (nx) nx.textContent = 'Sonraki tur ' + Math.ceil(rem) + ' sn içinde…'; $('remChip').hidden = true; }
+}
+setInterval(() => { if (Pz) $('tm').textContent = mmss(elapsed() / 1000); raceTick(); }, 250);
+addEventListener('pagehide', () => { if (Pz && !Pz.race) { Pz.el = elapsed(); saveGame(); } });
+
+refreshMenu(); renderStats();
+C.Scores.mountButton('sudoku');
+const recBar = C.Scores.mountBar($('recBar'), 'sudoku');
+C.Presence.start('sudoku');
+</script>
+</body>
+</html>
