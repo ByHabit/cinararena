@@ -79,7 +79,7 @@
       function asHost(my, p) {
         const conns = new Map();
         const compute = () => {
-          const c = { hub: 0, patlat: 0, sudoku: 0, kelime: 0, hafiza: 0, ingilizce: 0 };
+          const c = { hub: 0, patlat: 0, sudoku: 0, cark: 0, kelime: 0, hafiza: 0, ingilizce: 0 };
           if (game in c) c[game]++;
           for (const g of conns.values()) if (g in c) c[g]++;
           return c;
@@ -466,6 +466,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#10
     const GAMES = {
       patlat: { t: 'Renk Patlat', e: '💎', note: 'Ölçüt: tek turda yapılan en yüksek puan' },
       sudoku: { t: 'Sudoku', e: '🔢', note: 'Ölçüt: tek bulmacada alınan en yüksek puan (zorluk + hız - hata)' },
+      cark: { t: 'Kelime Çarkı', e: '🎡', note: 'Ölçüt: bir oturumdaki toplam puan' },
       kelime: { t: 'Kelime', e: '🔤', note: 'Ölçüt: bir oturumdaki toplam puan' },
       hafiza: { t: 'Hafıza', e: '🧠', note: 'Ölçüt: bir oturumdaki toplam puan' },
       ingilizce: { t: 'İngilizce', e: '🇬🇧', note: 'Ölçüt: toplam XP (haftalıkta o haftaki XP)' }

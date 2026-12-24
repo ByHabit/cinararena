@@ -84,6 +84,12 @@ if ("serviceWorker" in navigator) {
       <div class="cnt" id="c-sudoku"><i></i><span>—</span></div>
       <span class="play">▶ Oyna</span>
     </a>
+    <a class="game" id="g-cark" href="cark.html">
+      <div class="ic">🎡</div><h2>Kelime Çarkı</h2>
+      <p>Çarktaki harfleri kaydırıp kelimeleri bulmacaya yerleştir. Gittikçe zorlaşan seviyeler, günün bulmacası, bedava ipuçları ve herkesle yarış. Reklam yok.</p>
+      <div class="cnt" id="c-cark"><i></i><span>—</span></div>
+      <span class="play">▶ Oyna</span>
+    </a>
     <a class="game" id="g-kelime" href="kelime.html">
       <div class="ic">🔤</div><h2>Kelime Avı</h2>
       <p>Harf karıştırma, eksik harf ve anlamdan bulma turları. 1500+ kelime, 38 kategori. Herkesten önce bul, seri yap!</p>
@@ -198,10 +204,10 @@ const C = window.Cinar; C.injectCss(); C.Sound.mountToggle();
 document.querySelectorAll('.game').forEach(a => a.addEventListener('pointerdown', () => C.Sound.play('click')));
 const $ = id => document.getElementById(id);
 $('lg').src = C.LOGO;
-['patlat', 'sudoku', 'kelime', 'hafiza', 'ingilizce'].forEach(g => { $('g-' + g).href = C.link(g + '.html'); });
+['patlat', 'sudoku', 'cark', 'kelime', 'hafiza', 'ingilizce'].forEach(g => { $('g-' + g).href = C.link(g + '.html'); });
 function setCounts(c) {
   let total = 0;
-  for (const g of ['patlat', 'sudoku', 'kelime', 'hafiza', 'ingilizce']) {
+  for (const g of ['patlat', 'sudoku', 'cark', 'kelime', 'hafiza', 'ingilizce']) {
     const n = c[g] || 0; total += n;
     const el = $('c-' + g); el.className = 'cnt' + (n ? ' on' : '');
     el.innerHTML = '<i></i>' + (n ? '<span><b>' + n + '</b> ' + (g === 'ingilizce' ? 'kişi çalışıyor' : 'oyuncu içeride') + '</span>' : '<span>Şu an kimse yok · ilk sen gir!</span>');
@@ -218,7 +224,7 @@ function refreshNow() {
 }
 $('refresh').addEventListener('click', refreshNow);
 if (/[?&]_v=\d+/.test(location.search)) { const b = $('refresh'); b.textContent = '✓ Güncel sürüm'; b.classList.add('ok'); setTimeout(() => { b.textContent = '🔄 Yenile'; b.classList.remove('ok'); }, 2500); }
-C.Scores.mount($('scHub'), { games: ['patlat', 'sudoku', 'kelime', 'hafiza', 'ingilizce'] });
+C.Scores.mount($('scHub'), { games: ['patlat', 'sudoku', 'cark', 'kelime', 'hafiza', 'ingilizce'] });
 C.Presence.start('hub', setCounts);
 </script>
 </body>

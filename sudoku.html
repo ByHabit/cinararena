@@ -430,7 +430,7 @@ function setCell(i, d) {            // d: rakam (not modunda not ekle/çıkar)
     if (d !== p.sol[i]) {
       p.mist++; C.Sound.play('wrong'); sb.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 200 });
       say('❌ Bu rakam burada yanlış. Sil ya da geri al.', true);
-      if (!p.race && opts.lim && p.mist >= 3) { p.over = true; p.running = false; p.el = elapsed(); $('bPause').disabled = true; renderBoard(); saveGame(); showOver(); return; }
+      if (!p.race && opts.lim && p.mist >= 3) { p.over = true; p.el = elapsed(); p.running = false; $('bPause').disabled = true; renderBoard(); saveGame(); showOver(); return; }
     } else {
       C.Sound.play('pop'); unitWave(i);
     }
@@ -504,7 +504,7 @@ $('bPause').onclick = () => { if (Pz && Pz.paused) resumeGame(); else pauseGame(
 
 /* --- bitiş --- */
 function finish() {
-  const p = Pz; if (p.done) return; $('bPause').disabled = true; p.done = true; p.running = false; p.el = elapsed(); const secs = p.el / 1000, score = calcScore(p.level, secs, p.mist, p.hints);
+  const p = Pz; if (p.done) return; $('bPause').disabled = true; p.done = true; p.el = elapsed(); p.running = false; const secs = p.el / 1000, score = calcScore(p.level, secs, p.mist, p.hints);
   p.fin = { secs, score }; p.hintCell = -1; p.sel = -1; renderBoard(); C.Sound.play('win'); confetti();
   if (C.getName()) C.Scores.submit('sudoku', C.getName(), score).then(r => { C.Scores.announce(r, { once: 'sudoku' }); if (recBar) recBar.refresh(); });
   if (p.race) { room.act({ k: 'f', t: Math.round(p.el), e: p.mist, h: p.hints }); showRaceDone(); return; }
@@ -586,7 +586,7 @@ function raceInner() {
       startPuzzle(p); Pz.el = p.el; $('hmsg').textContent = sv && sv.key === key ? 'Kaldığın yerden devam ediyorsun.' : 'Yarış başladı! Aynı bulmaca herkeste. Süre yok, acele etme; hız yalnız bonus puan.';
     }
   } else {
-    if (prevPh === 'round' && Pz && Pz.race && !Pz.done) { Pz.over = true; Pz.running = false; Pz.el = elapsed(); renderBoard(); }
+    if (prevPh === 'round' && Pz && Pz.race && !Pz.done) { Pz.over = true; Pz.el = elapsed(); Pz.running = false; renderBoard(); }
     store.set('rsave', null);
     showRaceResult();
   }
@@ -596,7 +596,7 @@ function showRaceDone() {
   const p = Pz; $('result').innerHTML = '<h2>🎉 Bitirdin!</h2><div class="big">' + p.fin.score + '</div><div class="sub">puan · ' + mmss(p.fin.secs) + ' · ' + p.mist + ' hata<br>Diğer oyuncuların bitirmesi bekleniyor. Yeni tur hepsi bitirince başlar.<br>Sağdaki listeden canlı takip edebilirsin.</div>';
   setTimeout(() => { if (Pz === p && S && S.ph === 'round') $('result').hidden = false; }, 1100);
 }
-function skipRound() { if (!Pz || !Pz.race || Pz.done || Pz.over) return; if (!confirm('Bu bulmacayı yarıda bırakıp sonraki bulmacaya geçmek istiyor musun? (Puan almazsın; tur herkes bitirince yenilenir.)')) return; clearRaceCopy(); Pz.over = true; Pz.running = false; room.act({ k: 'x' }); store.set('rsave', null); $('result').innerHTML = '<h2>⏭ Bulmaca bırakıldı</h2><div class="sub">Diğerlerinin bitirmesi bekleniyor, sonra yeni tur başlar.</div>'; $('result').hidden = false; }
+function skipRound() { if (!Pz || !Pz.race || Pz.done || Pz.over) return; if (!confirm('Bu bulmacayı yarıda bırakıp sonraki bulmacaya geçmek istiyor musun? (Puan almazsın; tur herkes bitirince yenilenir.)')) return; clearRaceCopy(); Pz.el = elapsed(); Pz.over = true; Pz.running = false; room.act({ k: 'x' }); store.set('rsave', null); $('result').innerHTML = '<h2>⏭ Bulmaca bırakıldı</h2><div class="sub">Diğerlerinin bitirmesi bekleniyor, sonra yeni tur başlar.</div>'; $('result').hidden = false; }
 function showRaceResult() {
   const s = S, fin = s.players.filter(p => p.f); let b = '<h2>' + (s.round ? 'Tur ' + s.round + ' bitti' : 'Hazır mısın?') + '</h2>';
   if (s.round) {
